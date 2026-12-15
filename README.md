@@ -7,6 +7,8 @@ StateNet is a lightweight and flexible .NET library for building state machines.
 
 **Documentation**: [StateNet Documentation](https://themineway.github.io/statenet/)
 
+StateNet supports .NET 8, 9, 10, and 11.
+
 ---
 
 ## Features

@@ -84,6 +84,27 @@
         }
 
         [Fact]
+        public void TransitionConditionIsEvaluatedOnce()
+        {
+            var conditionCalls = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                builder.AddState("next");
+                initial.AddTransition("advance", "next").When((_) =>
+                {
+                    conditionCalls++;
+                    return true;
+                });
+            }, "initial")();
+
+            machine.Trigger("advance");
+
+            Assert.Equal(1, conditionCalls);
+            Assert.Equal("next", machine.CurrentState);
+        }
+
+        [Fact]
         public void ConditionalStates() {
             const string ACTION = "switch";
             const string GREEN = "GREEN", YELLOW = "YELLOW", RED = "RED";

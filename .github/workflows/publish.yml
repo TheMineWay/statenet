@@ -11,12 +11,12 @@ jobs:
 
     steps:
       - name: 💻 Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: 🛠️ Setup .NET
-        uses: actions/setup-dotnet@v3
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.x" # Use the latest version to ensure compatibility
+          dotnet-version: "11.x"
 
       - name: 🔄 Restore dependencies
         run: dotnet restore ./StateNet/StateNet.csproj
