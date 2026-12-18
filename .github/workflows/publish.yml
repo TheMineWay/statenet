@@ -8,6 +8,10 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
 
     steps:
       - name: 💻 Checkout code
@@ -27,7 +31,13 @@ jobs:
       - name: 📦 Pack
         run: dotnet pack ./StateNet/StateNet.csproj --configuration Release --no-build -o ./output
 
+      - name: 🔐 NuGet login (OIDC)
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: 🌐 Publish to NuGet
         env:
-          NUGET_PACKAGE_TOKEN: ${{ secrets.NUGET_PACKAGE_TOKEN }} # NuGet API key in GitHub secrets
-        run: dotnet nuget push ./output/*.nupkg --api-key $NUGET_PACKAGE_TOKEN --source https://api.nuget.org/v3/index.json
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push ./output/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json
