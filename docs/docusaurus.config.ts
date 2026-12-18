@@ -19,7 +19,6 @@ const config: Config = {
   projectName: "StateNet", // Usually your repo name.
 
   onBrokenLinks: "throw",
-  onBrokenMarkdownLinks: "warn",
 
   // Even if you don't use internationalization, you can use this field to set
   // useful metadata like html lang. For example, if your site is Chinese, you
@@ -107,6 +106,9 @@ const config: Config = {
       { name: "keywords", content: "state machine, .net, csharp, C#" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    colorMode: {
+      disableSwitch: false,
+    }
   } satisfies Preset.ThemeConfig,
   markdown: {
     mermaid: true,
