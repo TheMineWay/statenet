@@ -4,7 +4,7 @@
   "private": true,
   "author": {
     "name": "TheMineWay",
-    "url": "https://www.linkedin.com/in/joelcamposoliva/"
+    "url": "https://joelcampos.dev"
   },
   "repository": {
     "type": "git",
@@ -28,23 +28,23 @@
     "test:report": "npx playwright show-report"
   },
   "dependencies": {
-    "@axe-core/playwright": "^4.10.1",
-    "@docusaurus/core": "^3.6.3",
-    "@docusaurus/preset-classic": "^3.6.3",
-    "@docusaurus/theme-mermaid": "^3.6.3",
+    "@axe-core/playwright": "^4.14.1",
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@docusaurus/theme-mermaid": "^3.10.2",
     "@mdx-js/react": "^3.0.0",
     "clsx": "^2.0.0",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.6.1",
     "prism-react-renderer": "^2.4.1",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "^3.6.3",
-    "@docusaurus/tsconfig": "^3.6.3",
-    "@docusaurus/types": "^3.7.0",
-    "@playwright/test": "^1.49.1",
-    "typescript": "~5.7.2",
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/tsconfig": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "@playwright/test": "^1.66.0",
+    "typescript": "~6.0.2",
     "xml2js": "^0.6.2"
   },
   "browserslist": {
@@ -60,6 +60,6 @@
     ]
   },
   "engines": {
-    "node": ">=18.0"
+     "node": ">=26.0"
   }
 }

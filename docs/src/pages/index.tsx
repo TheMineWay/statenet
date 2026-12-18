@@ -1,25 +1,19 @@
 import Tgle from "@theme/ColorModeToggle";
 import styles from "./index.module.css";
-import { ColorMode, useColorMode } from "@docusaurus/theme-common";
-import { ColorModeProvider } from "@docusaurus/theme-common/internal";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import clsx from "clsx";
 import pk from "../../package.json";
 
 export default function Index() {
   return (
-    <ColorModeProvider>
-      <Content />
-    </ColorModeProvider>
+    <Content />
   );
 }
 
 const Content = () => {
-  const mode = useColorMode();
   const config = useDocusaurusContext();
   return (
     <div className={styles.content}>
-      <div />
       <div>
         <h1 className={styles.title}>
           State<span className={styles.net}>.NET</span>
@@ -50,14 +44,6 @@ const Content = () => {
             NuGet
           </a>
         </div>
-      </div>
-      <div className={styles.centered}>
-        <Tgle
-          value={mode.colorMode}
-          onChange={function (colorMode: ColorMode): void {
-            mode.setColorMode(colorMode);
-          }}
-        />
       </div>
     </div>
   );

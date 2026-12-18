@@ -13,28 +13,27 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        dotnet-version: ["8.x", "7.x", "6.x"]
+        target-framework: ["net8.0", "net9.0", "net10.0", "net11.0"]
 
     steps:
       - name: 💻 Check out repository code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: 🛠️ Set up .NET
-        uses: actions/setup-dotnet@v3
+      - name: 🛠️ Set up .NET SDKs and runtimes
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ matrix.dotnet-version }}
+          dotnet-version: |
+            8.x
+            9.x
+            10.x
+            11.x
 
-      - name: 📦 Restore dependencies
-        run: dotnet restore ./StateNet/StateNet.sln
-
-      - name: 🔨 Build the solution
-        run: dotnet build ./StateNet/StateNet.sln --configuration Release --no-restore
-
-      - name: ⏩ Run unit tests with report
-        run: dotnet test ./StateNet.Tests/StateNet.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=TestResults-${{ matrix.dotnet-version }}.trx"
+      - name: ⏩ Run unit tests
+        run: dotnet test ./StateNet.Tests/StateNet.Tests.csproj --framework ${{ matrix.target-framework }} --configuration Release --results-directory ./StateNet.Tests/TestResults/${{ matrix.target-framework }} --logger "trx;LogFileName=TestResults-${{ matrix.target-framework }}.trx"
 
       - name: ⏫ Upload test results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: TestResults-${{ matrix.dotnet-version }}
-          path: ./StateNet.Tests/TestResults/TestResults-${{ matrix.dotnet-version }}.trx
+          name: TestResults-${{ matrix.target-framework }}
+          path: ./StateNet.Tests/TestResults/${{ matrix.target-framework }}/*.trx
