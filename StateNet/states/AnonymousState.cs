@@ -27,7 +27,7 @@ namespace StateNet.States
 
         #endregion
 
-        #region API
+        #region Transitions API
 
         public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState) => AddTransition(action, new Transition<S, A, C>(targetState.name));
         public Transition<S, A, C> AddTransition(A action, S targetStateName) => AddTransition(action, new Transition<S, A, C>(targetStateName));
@@ -61,6 +61,30 @@ namespace StateNet.States
         public List<Transition<S, A, C>>? GetTransitions(A action) {
             transitions.TryGetValue(action, out List<Transition<S, A, C>>? value);
             return value;
+        }
+
+        #endregion
+
+        #region Branched transitions API
+
+        public Transition<S, A, C>[] AddBranchedTransition<V>(A action, Func<V> eval, Dictionary<V, Transition<S, A, C>> stateMap) where V : IComparable {
+            var transitions = new List<Transition<S, A, C>>();
+
+            foreach (var (k, v) in stateMap) {
+                if (v == null) continue;
+
+                v.When((_) =>
+                {
+                    var res = eval();
+                    return res.CompareTo(k) == 0;
+                });
+
+                // Register
+                AddTransition(action, v);
+                transitions.Add(v);
+            }
+
+            return [..transitions];
         }
 
         #endregion

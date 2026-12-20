@@ -1,4 +1,5 @@
 ﻿using StateNet.Info;
+using StateNet.States;
 
 namespace StateNet {
     public class Transition<S, A, C> where S : notnull, IComparable where A : notnull, IComparable
@@ -7,12 +8,25 @@ namespace StateNet {
 
         public readonly S targetState;
 
+        #region Initialization
+
         public Transition(S targetState, OnTransitionEvent? onTransition = null) {
             this.targetState = targetState;
+            Init(onTransition);
+        }
 
+        public Transition(State<S, A, C> targetState, OnTransitionEvent? onTransition = null)
+        {
+            this.targetState = targetState.name;
+            Init(onTransition);
+        }
+
+        private void Init(OnTransitionEvent? onTransition = null) {
             // Register default events
             if (onTransition != null) this.onTransition += onTransition;
         }
+
+        #endregion
 
         #region Events
 
