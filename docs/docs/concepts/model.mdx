@@ -1,0 +1,53 @@
+---
+sidebar_position: 1
+title: The state-machine model
+---
+
+# The state-machine model
+
+A StateNet machine represents a process at a particular point in time. The machine stores its current state and responds to actions by following transitions defined for that state.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Red
+    Red --> Green: Change
+    Green --> Yellow: Change
+    Yellow --> Red: Change
+```
+
+## The three type parameters
+
+StateNet's main type is `StateMachine<S, A, C>`:
+
+| Type parameter | Meaning | Example |
+| --- | --- | --- |
+| `S` | State identifier. Must be non-null and implement `IComparable`. | `LightState` enum |
+| `A` | Action identifier. Must be non-null and implement `IComparable`. | `LightAction` enum |
+| `C` | Context type for data associated with a machine. StateNet does not constrain this type. | Any C# type, such as `int`, an enum, a record, or a class |
+
+Using enums for states and actions makes the identifiers explicit. Strings are also useful when identifiers are created dynamically. Unlike `S` and `A`, `C` has no non-null or comparable type constraint.
+
+```csharp
+public enum LightState
+{
+    Red,
+    Green,
+    Yellow
+}
+
+public enum LightAction
+{
+    Change
+}
+```
+
+## States, actions, and transitions
+
+- A **state** is a named position in the process, such as `Red`.
+- An **action** is an input to the machine, such as `Change`.
+- A **transition** connects a source state and an action to a destination state.
+- The **context** is optional machine data that conditions and event handlers can inspect or update.
+
+For example, `Red` can have a transition for `Change` whose destination is `Green`. Calling `Trigger(Change)` while in `Red` follows that transition.
+
+The initial state is supplied separately when a machine is created. It should be one of the states defined in its blueprint.

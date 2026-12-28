@@ -1,0 +1,38 @@
+---
+sidebar_position: 1
+title: Runtime behavior and common questions
+---
+
+# Runtime behavior and common questions
+
+This page collects the details that are useful when checking a machine's behavior. For the concepts and setup, begin with [the model](../concepts/model.mdx) and continue through the articles in the sidebar.
+
+## What happens when `Trigger` is called?
+
+For the current state and requested action, StateNet checks any-state transitions first, then transitions on the current state. Within each group, conditional transitions are checked before unconditional transitions. The first unconditional transition or transition whose conditions all return `true` is selected.
+
+If no transition qualifies, nothing changes and no callbacks run. If the selected destination equals the current state, the state change and callbacks are skipped. Otherwise the transition proceeds in this order:
+
+1. `CurrentState` is changed to the destination.
+2. The selected transition's callback runs, if one was provided to its constructor.
+3. The source state's `OnExit` callbacks run.
+4. The destination state's `OnEnter` callbacks run.
+
+All callbacks for a successful transition receive the same `FromState`, `ToState`, `Via`, and machine reference.
+
+## Is the initial state's `OnEnter` called at creation?
+
+No. Creating a machine sets its initial `CurrentState` and context; it does not count as a transition. `OnEnter` runs when a successful transition enters a state.
+
+## What does `SetState` do?
+
+`SetState` directly changes `CurrentState`. It does not evaluate transitions or invoke transition and state callbacks. Use `Trigger` for ordinary state-machine flow.
+
+## Can I remove states or transitions?
+
+The mutable builder provides `RemoveState(stateIdentifier)`. State objects provide `RemoveTransitions(action)` to remove all transitions for an action on that state. `AnyState()` also provides `RemoveTransitions(action)` for its shared transitions. Removing a state does not rewrite other transitions that may point to it; keep the blueprint's destinations defined and consistent.
+
+## Does a transition to the current state count as an event?
+
+No. StateNet deliberately ignores transitions whose destination equals the current state, so they do not update the state or invoke callbacks.
+

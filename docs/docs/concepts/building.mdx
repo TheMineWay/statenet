@@ -1,0 +1,75 @@
+---
+sidebar_position: 2
+title: Building a machine
+---
+
+# Build a machine blueprint
+
+A machine blueprint describes the states and transitions that each created machine will use. StateNet's `Factory` method accepts a builder callback and the initial state, and returns a function that creates a machine.
+
+The recommended way to define the blueprint is to keep each state returned from `AddState` and add its transitions directly to that state:
+
+```csharp
+using StateNet;
+
+var machineBlueprint =
+    StateMachine<LightState, LightAction, int>.Factory(mb =>
+    {
+        var red = mb.AddState(LightState.Red);
+        var green = mb.AddState(LightState.Green);
+        var yellow = mb.AddState(LightState.Yellow);
+
+        red.AddTransition(LightAction.Change, green);
+        green.AddTransition(LightAction.Change, yellow);
+        yellow.AddTransition(LightAction.Change, red);
+    }, LightState.Red, initialContext: 0);
+```
+
+The second argument to `AddTransition` can be the destination state object, as above, or its identifier:
+
+```csharp
+red.AddTransition(LightAction.Change, LightState.Green);
+```
+
+State objects make the relationships easy to follow while building; identifiers are convenient when the destination is already known by name.
+
+## Configuration and diagram
+
+The configuration and the diagram below describe the same cycle:
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+<Tabs>
+  <TabItem value="config" label="Machine configuration">
+
+```csharp
+var red = mb.AddState(LightState.Red);
+var green = mb.AddState(LightState.Green);
+var yellow = mb.AddState(LightState.Yellow);
+
+red.AddTransition(LightAction.Change, green);
+green.AddTransition(LightAction.Change, yellow);
+yellow.AddTransition(LightAction.Change, red);
+```
+
+  </TabItem>
+  <TabItem value="diagram" label="Machine diagram">
+
+```mermaid
+stateDiagram-v2
+    Red --> Green: Change
+    Green --> Yellow: Change
+    Yellow --> Red: Change
+```
+
+  </TabItem>
+</Tabs>
+
+## Blueprint details
+
+- `AddState(identifier)` defines a state and returns a `State<S, A, C>` that can be configured.
+- Add transitions after creating their source state. The destination identifier must refer to a state in the blueprint.
+- State identifiers should be unique. Adding a state with an existing identifier replaces that entry.
+- `Factory(builder, initialState, initialContext)` has an optional initial context; it defaults to `default(C)`.
+- The factory callback runs when the returned blueprint function is called, so calling that function creates a newly configured machine.

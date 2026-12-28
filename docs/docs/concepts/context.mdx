@@ -1,0 +1,40 @@
+---
+sidebar_position: 4
+title: Machine context
+---
+
+# Store data in machine context
+
+Context is data carried by a machine alongside its current state. Use it for values that affect a workflow but are not themselves states, such as a retry count, configuration, or accumulated result.
+
+Choose the context type as the third generic argument and provide an initial value to `Factory`:
+
+```csharp
+var machineBlueprint =
+    StateMachine<LightState, LightAction, int>.Factory(
+        mb =>
+        {
+            var red = mb.AddState(LightState.Red);
+            var green = mb.AddState(LightState.Green);
+            var yellow = mb.AddState(LightState.Yellow);
+
+            red.AddTransition(LightAction.Change, green);
+            green.AddTransition(LightAction.Change, yellow);
+            yellow.AddTransition(LightAction.Change, red);
+        },
+        LightState.Red,
+        initialContext: 0);
+
+var machine = machineBlueprint();
+```
+
+Read the current value through `machine.Context`. Update it with `SetContext` or `MutateContext`:
+
+```csharp
+machine.SetContext(5);
+machine.MutateContext(count => count + 1);
+```
+
+`MutateContext` accepts a function from the current context to a replacement context and returns the resulting value. For mutable context objects, the function can also change the object and return it.
+
+Conditions and event handlers receive `TransitionInfo`, whose `Machine` property provides access to the current machine and its context.

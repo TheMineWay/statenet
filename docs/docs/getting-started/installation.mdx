@@ -1,0 +1,28 @@
+---
+sidebar_position: 1
+title: Installation
+---
+
+# Install StateNet
+
+StateNet is distributed as the `TheMineWay.StateNet` NuGet package and targets .NET 8, 9, 10, and 11.
+
+From the directory containing your project file, run:
+
+```bash
+dotnet add package TheMineWay.StateNet
+```
+
+Or add a package reference to your `.csproj`:
+
+```xml
+<PackageReference Include="TheMineWay.StateNet" Version="1.1.0" />
+```
+
+Then import the library namespace in files that use it:
+
+```csharp
+using StateNet;
+```
+
+Most examples in this guide also use C# enums for state and action identifiers. Strings and other comparable, non-null types can be used instead. Continue to [the state-machine model](../concepts/model.mdx) to learn the terms used throughout the documentation.
