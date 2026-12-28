@@ -1,0 +1,50 @@
+﻿namespace StateNet.Tests
+{
+    public class BranchedTransitionsTest
+    {
+        [Fact]
+        public void TestBasicMachine()
+        {
+            int rounds = 0;
+            bool Evaluate()
+            {
+                return rounds % 2 == 0;
+            }
+
+            var machine = StateMachine<string, string, int>.Factory((m) => {
+                var s0 = m.AddState("s0");
+                var s1a = m.AddState("s1a");
+                var s1b = m.AddState("s1b");
+                var s2 = m.AddState("s2");
+
+                var branches = new Dictionary<bool, Transition<string, string, int>>() {
+                    { true, new(s1a) },
+                    { false, new(s1b) }
+                };
+                s0.AddBranchedTransition("next", Evaluate, branches);
+
+                s1a.AddTransition("next", s2);
+                s1b.AddTransition("next", s2);
+                s2.AddTransition("next", s0);
+
+                s0.OnEnter((_) => rounds++);
+            }, "s0")();
+
+            Assert.Equal("s0", machine.CurrentState);
+            Assert.Equal(0, rounds);
+
+            machine.Trigger("next");
+            Assert.Equal("s1a", machine.CurrentState);
+
+            machine.Trigger("next");
+            Assert.Equal("s2", machine.CurrentState);
+
+            machine.Trigger("next");
+            Assert.Equal("s0", machine.CurrentState);
+            Assert.Equal(1, rounds);
+
+            machine.Trigger("next");
+            Assert.Equal("s1b", machine.CurrentState);
+        }
+    }
+}

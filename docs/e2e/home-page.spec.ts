@@ -11,7 +11,9 @@ test.describe("Homepage", () => {
 
     // Verify the main content title is visible
     await expect(
-      page.locator("text=State machines easier, faster and more reliable")
+      page.locator(
+        "text=A lightweight .NET library for building strongly typed state machines."
+      )
     ).toBeVisible();
   });
 });

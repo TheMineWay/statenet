@@ -1,0 +1,37 @@
+---
+sidebar_position: 3
+title: Branched transitions
+description: Use AddBranchedTransition to select a StateNet destination from a value evaluated when an action is triggered.
+---
+
+# Branched transitions
+
+Use `AddBranchedTransition` when one action can lead to different destinations based on a value evaluated at trigger time. The method maps each possible result to a `Transition`.
+
+```csharp
+var start = mb.AddState(ProcessState.Start);
+var fastPath = mb.AddState(ProcessState.FastPath);
+var standardPath = mb.AddState(ProcessState.StandardPath);
+
+bool useFastPath = true;
+var branches = new Dictionary<bool, Transition<ProcessState, ProcessAction, int>>
+{
+    [true] = new Transition<ProcessState, ProcessAction, int>(fastPath),
+    [false] = new Transition<ProcessState, ProcessAction, int>(standardPath)
+};
+
+start.AddBranchedTransition(
+    ProcessAction.Continue,
+    () => useFastPath,
+    branches);
+```
+
+When `Continue` is triggered in `Start`, the function is compared to the dictionary keys and the matching transition is selected. The branches are implemented as conditional transitions, so no matching value means no transition is taken.
+
+```mermaid
+stateDiagram-v2
+    Start --> FastPath: Continue [true]
+    Start --> StandardPath: Continue [false]
+```
+
+`AddBranchedTransition<V>` requires `V` to implement `IComparable`. Each dictionary value is a `Transition<S, A, C>` and can be created from a destination state object or a destination identifier. Do not rely on side effects in the evaluator: it is used while checking candidate branch conditions, not as a once-only callback. Use transition or state events for effects that should happen after a branch is chosen.

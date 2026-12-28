@@ -42,7 +42,7 @@ namespace StateNet.Tests
             expectedMachine = machine;
             machine.Trigger("advance");
 
-            Assert.Equal(new[] { "transition", "exit", "enter" }, events);
+            Assert.Equal(["transition", "exit", "enter"], events);
             Assert.Equal("next", machine.CurrentState);
         }
 

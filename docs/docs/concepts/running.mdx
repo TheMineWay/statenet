@@ -1,0 +1,45 @@
+---
+sidebar_position: 3
+title: Creating and running a machine
+description: Create StateNet machine instances from a blueprint, trigger actions, inspect the current state, and understand SetState.
+---
+
+# Create and run a machine
+
+`Factory` returns a blueprint function. Invoke that function to get a machine instance, then call `Trigger` with actions to move it through its states:
+
+```csharp
+var machineBlueprint =
+    StateMachine<LightState, LightAction, int>.Factory(mb =>
+    {
+        var red = mb.AddState(LightState.Red);
+        var green = mb.AddState(LightState.Green);
+        var yellow = mb.AddState(LightState.Yellow);
+
+        red.AddTransition(LightAction.Change, green);
+        green.AddTransition(LightAction.Change, yellow);
+        yellow.AddTransition(LightAction.Change, red);
+    }, LightState.Red, initialContext: 0);
+
+var machine = machineBlueprint();
+
+Console.WriteLine(machine.CurrentState); // Red
+machine.Trigger(LightAction.Change);
+Console.WriteLine(machine.CurrentState); // Green
+```
+
+Every invocation of `machineBlueprint()` creates a separate machine with its own current state and context.
+
+## Inspect and set the current state
+
+- `CurrentState` reads the current state identifier.
+- `GetStates()` returns the identifiers of states currently defined in the machine.
+- `SetState(state)` directly changes the current identifier without running a transition or state events.
+
+Use `Trigger` for normal workflow changes. `SetState` is an explicit override and does not execute transition callbacks, `OnExit`, or `OnEnter`.
+
+## When an action is triggered
+
+StateNet checks transitions for the current state and action. If no transition is eligible, the machine stays where it is and no transition or state events run.
+
+The transition is not applied if its destination is the current state. Otherwise, `CurrentState` changes to the destination and the selected transition's callback and state events run.

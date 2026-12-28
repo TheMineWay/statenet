@@ -1,0 +1,44 @@
+---
+sidebar_position: 2
+title: Any-state transitions
+description: Add StateNet transitions that apply from every state and learn how any-state rules are prioritized.
+---
+
+# Transitions available from any state
+
+Add a transition to `mb.AnyState()` when the same action should be available regardless of the machine's current state. A common use is a global reset:
+
+```csharp
+var red = mb.AddState(LightState.Red);
+var green = mb.AddState(LightState.Green);
+var yellow = mb.AddState(LightState.Yellow);
+
+red.AddTransition(LightAction.Change, green);
+green.AddTransition(LightAction.Change, yellow);
+yellow.AddTransition(LightAction.Change, red);
+
+mb.AnyState().AddTransition(LightAction.Reset, red);
+```
+
+```mermaid
+stateDiagram-v2
+    Red --> Green: Change
+    Green --> Yellow: Change
+    Yellow --> Red: Change
+    Red --> Red: Reset
+    Green --> Red: Reset
+    Yellow --> Red: Reset
+```
+
+The diagram expands the single any-state rule to show its effect from each state.
+
+## Priority
+
+For an action, StateNet checks eligible transitions in this order:
+
+1. Transitions registered on `AnyState()`, with conditional transitions before unconditional ones.
+2. Transitions registered on the current state, again with conditional transitions before unconditional ones.
+
+The first unconditional or condition-passing transition is selected. If all applicable conditions fail, the machine does not transition. Any-state transitions therefore take priority over state-specific transitions for the same action.
+
+`AnyState()` is an anonymous state used to hold shared transitions; it is not included in `GetStates()`. Any-state transitions still produce normal transition information and invoke the actual source and destination states' events on a successful change.
