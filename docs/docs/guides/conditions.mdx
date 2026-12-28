@@ -1,0 +1,56 @@
+---
+sidebar_position: 1
+title: Conditional transitions
+description: Use StateNet transition conditions to choose among destinations using machine context and action-time evaluation.
+---
+
+# Conditional transitions
+
+Use `When` to make a transition eligible only when its condition returns `true`. A condition receives `TransitionInfo`, so it can inspect the machine's context, current transition, and identifiers.
+
+For example, define a context and two possible destinations for `Submit`:
+
+```csharp
+using StateNet;
+
+var machineBlueprint =
+    StateMachine<WorkflowState, WorkflowAction, WorkflowContext>.Factory(mb =>
+    {
+        var ready = mb.AddState(WorkflowState.Ready);
+        var review = mb.AddState(WorkflowState.Review);
+        var complete = mb.AddState(WorkflowState.Complete);
+
+        ready.AddTransition(WorkflowAction.Submit, review)
+            .When(info => info.Machine.Context?.IsValid == true)
+            .When(info => info.Machine.Context?.NeedsReview == true);
+        ready.AddTransition(WorkflowAction.Submit, complete)
+            .When(info => info.Machine.Context?.IsValid == true)
+            .When(info => info.Machine.Context?.NeedsReview == false);
+    }, WorkflowState.Ready, new WorkflowContext(IsValid: true, NeedsReview: false));
+
+public enum WorkflowState
+{
+    Ready,
+    Review,
+    Complete
+}
+
+public enum WorkflowAction
+{
+    Submit
+}
+
+public sealed record WorkflowContext(bool IsValid, bool NeedsReview);
+```
+
+Here both conditions on the `Review` transition must pass. If the context is valid but review is not needed, the `Complete` transition is selected. If neither condition passes, the machine remains in `Ready`.
+
+## Multiple conditions and alternatives
+
+Calling `When` more than once on the same transition combines conditions with logical AND: every condition must pass. To offer alternative destinations for the same action, add multiple transitions to the source state. StateNet checks conditional transitions before unconditional ones and selects the first eligible transition.
+
+## Priority with any-state transitions
+
+Transitions registered on `AnyState()` are considered before transitions defined on the active state for the same action. Within each group, conditional transitions are considered before unconditional transitions. This lets a global rule take precedence; the behavior is described in detail in [any-state transitions](./any-state.mdx).
+
+Conditions are evaluated when `Trigger` is called. Keep them focused on deciding whether a transition is available; use callbacks for effects that should happen after the transition is selected.

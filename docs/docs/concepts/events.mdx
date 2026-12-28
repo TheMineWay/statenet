@@ -1,0 +1,50 @@
+---
+sidebar_position: 5
+title: State and transition events
+description: Register StateNet transition callbacks and state OnEnter or OnExit handlers, including their execution order.
+---
+
+# React to transitions with events
+
+StateNet offers callbacks at the transition and state level. Each callback receives transition information: the source state (`FromState`), destination (`ToState`), triggering action (`Via`), and machine (`Machine`).
+
+```csharp
+using StateNet;
+
+var machineBlueprint =
+    StateMachine<LightState, LightAction, int>.Factory(mb =>
+    {
+        var red = mb.AddState(LightState.Red);
+        var green = mb.AddState(LightState.Green);
+        var yellow = mb.AddState(LightState.Yellow);
+
+        red.AddTransition(LightAction.Change, green)
+            .When(info => info.Machine.Context < 10);
+        green.AddTransition(LightAction.Change, yellow);
+        yellow.AddTransition(LightAction.Change, red);
+
+        red.OnExit(info =>
+            Console.WriteLine($"Leaving {info.FromState} via {info.Via}"));
+        green.OnEnter(info =>
+            Console.WriteLine($"Entered {info.ToState}"));
+    }, LightState.Red, initialContext: 0);
+```
+
+Register state handlers on the `State` returned by `AddState`:
+
+- `OnEnter(handler)` runs when a successful transition enters that state.
+- `OnExit(handler)` runs when a successful transition leaves that state.
+
+Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
+
+```csharp
+var transition = new Transition<LightState, LightAction, int>(
+    LightState.Green,
+    info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
+
+red.AddTransition(LightAction.Change, transition);
+```
+
+For a successful transition, the destination is set first, then the transition callback runs, followed by the source state's `OnExit`, then the destination state's `OnEnter`. The callback information describes that transition. The initial state's `OnEnter` is not called just because a machine was created.
+
+If no transition is selected, or if the selected transition targets the current state, these callbacks are not invoked.

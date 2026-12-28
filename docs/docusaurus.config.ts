@@ -4,7 +4,7 @@ import type * as Preset from "@docusaurus/preset-classic";
 
 const config: Config = {
   title: "StateNet",
-  tagline: "State machines easier, faster and more reliable.",
+  tagline: "A lightweight .NET library for building strongly typed state machines.",
   favicon: "favicon.ico",
 
   // Set the production url of your site here
@@ -46,8 +46,7 @@ const config: Config = {
   ],
 
   themeConfig: {
-    // Replace with your project's social card
-    image: "img/docusaurus-social-card.jpg",
+    image: "img/logo.png",
     navbar: {
       title: "StateNet",
       logo: {
@@ -103,7 +102,26 @@ const config: Config = {
       additionalLanguages: ["csharp", "powershell"],
     },
     metadata: [
-      { name: "keywords", content: "state machine, .net, csharp, C#" },
+      {
+        name: "description",
+        content:
+          "StateNet is a lightweight .NET library for building strongly typed finite state machines with actions, transitions, conditions, and events.",
+      },
+      {
+        property: "og:description",
+        content:
+          "StateNet is a lightweight .NET library for building strongly typed finite state machines with actions, transitions, conditions, and events.",
+      },
+      {
+        name: "twitter:description",
+        content:
+          "StateNet is a lightweight .NET library for building strongly typed finite state machines with actions, transitions, conditions, and events.",
+      },
+      {
+        name: "keywords",
+        content:
+          "StateNet, finite state machine, state machine library, .NET, C#, NuGet",
+      },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     colorMode: {

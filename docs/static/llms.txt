@@ -1,0 +1,24 @@
+# StateNet
+
+> StateNet is a .NET library for building strongly typed finite state machines. Machines move between states in response to actions, with optional context, conditional transitions, and callbacks.
+
+Use the linked documentation as the source of truth for the current API and runtime behavior. Code examples use the `TheMineWay.StateNet` NuGet package.
+
+## Documentation
+
+- [Overview and compatibility](https://themineway.github.io/statenet/docs/intro): What StateNet does, a traffic-light example, and supported .NET versions.
+- [Installation](https://themineway.github.io/statenet/docs/getting-started/installation): Install the NuGet package and import its namespace.
+- [State-machine model](https://themineway.github.io/statenet/docs/concepts/model): States, actions, transitions, context, and generic type parameters.
+- [Building a machine](https://themineway.github.io/statenet/docs/concepts/building): Define a reusable machine blueprint and its transitions.
+- [Creating and running a machine](https://themineway.github.io/statenet/docs/concepts/running): Create machine instances, trigger actions, and inspect state.
+- [Machine context](https://themineway.github.io/statenet/docs/concepts/context): Store and update data associated with a machine.
+- [State and transition events](https://themineway.github.io/statenet/docs/concepts/events): Handle successful transitions with callbacks.
+- [Conditional transitions](https://themineway.github.io/statenet/docs/guides/conditions): Select transitions using conditions and machine context.
+- [Branched transitions](https://themineway.github.io/statenet/docs/guides/branched): Choose a destination from an evaluated branch value.
+- [Any-state transitions](https://themineway.github.io/statenet/docs/guides/any-state): Define transitions available from every state and understand their priority.
+- [Runtime behavior and common questions](https://themineway.github.io/statenet/docs/reference/behavior): Transition selection order, callback order, and behavior of `Trigger` and `SetState`.
+
+## Project
+
+- [Source repository](https://github.com/TheMineWay/statenet)
+- [NuGet package](https://www.nuget.org/packages/TheMineWay.StateNet)
