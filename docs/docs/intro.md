@@ -1,5 +1,6 @@
 ---
 sidebar_position: 1
+description: Learn what StateNet is, follow a traffic-light state-machine example, and check its supported .NET versions.
 ---
 
 # StateNet documentation
