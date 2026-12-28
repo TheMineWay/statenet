@@ -1,0 +1,50 @@
+name: Publish GitHub Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 💻 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 🛠️ Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "11.x"
+
+      - name: 🏷️ Read package version
+        id: version
+        run: echo "version=$(dotnet msbuild ./StateNet/StateNet.csproj -getProperty:Version)" >> "$GITHUB_OUTPUT"
+
+      - name: 🔨 Build library
+        run: |
+          dotnet build ./StateNet/StateNet.csproj --configuration Release
+          dotnet pack ./StateNet/StateNet.csproj \
+            --configuration Release \
+            --no-build \
+            --output ./artifacts
+
+      - name: 🚀 Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists; skipping publication."
+            exit 0
+          fi
+
+          gh release create "$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "StateNet $VERSION" \
+            --generate-notes \
+            ./artifacts/*.nupkg
