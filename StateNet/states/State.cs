@@ -41,6 +41,30 @@
             return this;
         }
 
+        public new State<S, A, C> RemoveOnEnter(OnStateEvent callback)
+        {
+            base.RemoveOnEnter(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnExit(OnStateEvent callback)
+        {
+            base.RemoveOnExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnBeforeEnter(OnStateEvent callback)
+        {
+            base.RemoveOnBeforeEnter(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
+        {
+            base.RemoveOnBeforeExit(callback);
+            return this;
+        }
+
         #endregion
     }
 }

@@ -7,7 +7,7 @@ namespace StateNet.States
 
         public delegate void OnStateEvent(TransitionInfo<S, A, C> transitionInfo);
 
-        public readonly Dictionary<A, List<Transition<S, A, C>>> transitions = [];
+        private readonly Dictionary<A, List<Transition<S, A, C>>> transitions = [];
         internal AnonymousState(Dictionary<A, List<Transition<S, A, C>>>? transitions = null, OnStateEvent? onEnter = null, OnStateEvent? onExit = null, OnStateEvent? onBeforeEnter = null, OnStateEvent? onBeforeExit = null)
         {
             if (transitions != null) this.transitions = transitions;
@@ -82,6 +82,30 @@ namespace StateNet.States
         public AnonymousState<S, A, C> OnBeforeExit(OnStateEvent callback)
         {
             BeforeExitEvent += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnEnter(OnStateEvent callback)
+        {
+            OnEnterEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnExit(OnStateEvent callback)
+        {
+            OnExitEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeEnter(OnStateEvent callback)
+        {
+            BeforeEnterEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
+        {
+            BeforeExitEvent -= callback;
             return this;
         }
 
