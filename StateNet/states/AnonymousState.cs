@@ -13,25 +13,25 @@ namespace StateNet.States
             if (transitions != null) this.transitions = transitions;
 
             // Register default events
-            if (onEnter != null) OnEnterEvent += onEnter;
-            if (onExit != null) OnExitEvent += onExit;
-            if (onBeforeEnter != null) BeforeEnterEvent += onBeforeEnter;
-            if (onBeforeExit != null) BeforeExitEvent += onBeforeExit;
+            if (onEnter != null) OnEnterEvent.Add(onEnter, onEnter.Invoke);
+            if (onExit != null) OnExitEvent.Add(onExit, onExit.Invoke);
+            if (onBeforeEnter != null) BeforeEnterEvent.Add(onBeforeEnter, onBeforeEnter.Invoke);
+            if (onBeforeExit != null) BeforeExitEvent.Add(onBeforeExit, onBeforeExit.Invoke);
         }
 
         #region Events
 
-        private event OnStateEvent? OnEnterEvent;
-        internal void InvokeOnEnter(TransitionInfo<S, A, C> transitionInfo) => OnEnterEvent?.Invoke(transitionInfo);
+        private readonly CallbackList<TransitionInfo<S, A, C>> OnEnterEvent = new();
+        internal void InvokeOnEnter(TransitionInfo<S, A, C> transitionInfo) => OnEnterEvent.Invoke(transitionInfo);
 
-        private event OnStateEvent? OnExitEvent;
-        internal void InvokeOnExit(TransitionInfo<S, A, C> transitionInfo) => OnExitEvent?.Invoke(transitionInfo);
+        private readonly CallbackList<TransitionInfo<S, A, C>> OnExitEvent = new();
+        internal void InvokeOnExit(TransitionInfo<S, A, C> transitionInfo) => OnExitEvent.Invoke(transitionInfo);
 
-        private event OnStateEvent? BeforeEnterEvent;
-        internal void InvokeBeforeEnter(TransitionInfo<S, A, C> transitionInfo) => BeforeEnterEvent?.Invoke(transitionInfo);
+        private readonly CallbackList<TransitionInfo<S, A, C>> BeforeEnterEvent = new();
+        internal void InvokeBeforeEnter(TransitionInfo<S, A, C> transitionInfo) => BeforeEnterEvent.Invoke(transitionInfo);
 
-        private event OnStateEvent? BeforeExitEvent;
-        internal void InvokeBeforeExit(TransitionInfo<S, A, C> transitionInfo) => BeforeExitEvent?.Invoke(transitionInfo);
+        private readonly CallbackList<TransitionInfo<S, A, C>> BeforeExitEvent = new();
+        internal void InvokeBeforeExit(TransitionInfo<S, A, C> transitionInfo) => BeforeExitEvent.Invoke(transitionInfo);
 
         #endregion
 
@@ -40,7 +40,13 @@ namespace StateNet.States
         public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
             AddTransition(action, new Transition<S, A, C>(targetState, onTransition));
 
+        public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState, Func<TransitionInfo<S, A, C>, Task> onTransition) =>
+            AddTransition(action, new Transition<S, A, C>(targetState, onTransition));
+
         public Transition<S, A, C> AddTransition(A action, S targetStateName, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
+            AddTransition(action, new Transition<S, A, C>(targetStateName, onTransition));
+
+        public Transition<S, A, C> AddTransition(A action, S targetStateName, Func<TransitionInfo<S, A, C>, Task> onTransition) =>
             AddTransition(action, new Transition<S, A, C>(targetStateName, onTransition));
 
         public Transition<S, A, C> AddTransition(A action, Transition<S, A, C> transition)
@@ -67,49 +73,97 @@ namespace StateNet.States
 
         public AnonymousState<S, A, C> OnEnter(OnStateEvent callback)
         {
-            OnEnterEvent += callback;
+            OnEnterEvent.Add(callback, callback.Invoke);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnEnter(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            OnEnterEvent.Add(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> OnExit(OnStateEvent callback)
         {
-            OnExitEvent += callback;
+            OnExitEvent.Add(callback, callback.Invoke);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnExit(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            OnExitEvent.Add(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> OnBeforeEnter(OnStateEvent callback)
         {
-            BeforeEnterEvent += callback;
+            BeforeEnterEvent.Add(callback, callback.Invoke);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeEnter(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            BeforeEnterEvent.Add(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> OnBeforeExit(OnStateEvent callback)
         {
-            BeforeExitEvent += callback;
+            BeforeExitEvent.Add(callback, callback.Invoke);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeExit(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            BeforeExitEvent.Add(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> RemoveOnEnter(OnStateEvent callback)
         {
-            OnEnterEvent -= callback;
+            OnEnterEvent.Remove(callback);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnEnter(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            OnEnterEvent.Remove(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> RemoveOnExit(OnStateEvent callback)
         {
-            OnExitEvent -= callback;
+            OnExitEvent.Remove(callback);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnExit(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            OnExitEvent.Remove(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> RemoveOnBeforeEnter(OnStateEvent callback)
         {
-            BeforeEnterEvent -= callback;
+            BeforeEnterEvent.Remove(callback);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeEnter(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            BeforeEnterEvent.Remove(callback);
             return this;
         }
 
         public AnonymousState<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
         {
-            BeforeExitEvent -= callback;
+            BeforeExitEvent.Remove(callback);
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeExit(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            BeforeExitEvent.Remove(callback);
             return this;
         }
 

@@ -23,7 +23,19 @@
             return this;
         }
 
+        public new State<S, A, C> OnEnter(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
+        {
+            base.OnEnter(callback);
+            return this;
+        }
+
         public new State<S, A, C> OnExit(OnStateEvent callback)
+        {
+            base.OnExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> OnExit(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
         {
             base.OnExit(callback);
             return this;
@@ -35,7 +47,19 @@
             return this;
         }
 
+        public new State<S, A, C> OnBeforeEnter(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
+        {
+            base.OnBeforeEnter(callback);
+            return this;
+        }
+
         public new State<S, A, C> OnBeforeExit(OnStateEvent callback)
+        {
+            base.OnBeforeExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> OnBeforeExit(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
         {
             base.OnBeforeExit(callback);
             return this;
@@ -47,7 +71,19 @@
             return this;
         }
 
+        public new State<S, A, C> RemoveOnEnter(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
+        {
+            base.RemoveOnEnter(callback);
+            return this;
+        }
+
         public new State<S, A, C> RemoveOnExit(OnStateEvent callback)
+        {
+            base.RemoveOnExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnExit(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
         {
             base.RemoveOnExit(callback);
             return this;
@@ -59,7 +95,19 @@
             return this;
         }
 
+        public new State<S, A, C> RemoveOnBeforeEnter(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
+        {
+            base.RemoveOnBeforeEnter(callback);
+            return this;
+        }
+
         public new State<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
+        {
+            base.RemoveOnBeforeExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnBeforeExit(Func<StateNet.Info.TransitionInfo<S, A, C>, Task> callback)
         {
             base.RemoveOnBeforeExit(callback);
             return this;
