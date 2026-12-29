@@ -37,8 +37,12 @@ namespace StateNet.States
 
         #region Transitions API
 
-        public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState) => AddTransition(action, new Transition<S, A, C>(targetState.name));
-        public Transition<S, A, C> AddTransition(A action, S targetStateName) => AddTransition(action, new Transition<S, A, C>(targetStateName));
+        public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
+            AddTransition(action, new Transition<S, A, C>(targetState, onTransition));
+
+        public Transition<S, A, C> AddTransition(A action, S targetStateName, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
+            AddTransition(action, new Transition<S, A, C>(targetStateName, onTransition));
+
         public Transition<S, A, C> AddTransition(A action, Transition<S, A, C> transition)
         {
             if (!transitions.ContainsKey(action)) transitions[action] = [];
