@@ -173,22 +173,23 @@ namespace StateNet.Tests
         }
 
         [Fact]
-        public void ExceptionFromBeforeCallbackAbortsTransition()
+        public void CallbackFailureDoesNotAbortTransitionOrLaterCallbacks()
         {
-            var transitionCallbackCount = 0;
+            var callbackCount = 0;
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
                 var initial = builder.AddState("initial");
-                builder.AddState("next");
+                var next = builder.AddState("next");
                 initial.OnBeforeExit((_) => throw new InvalidOperationException("before-exit failed"));
-                initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => transitionCallbackCount++));
+                initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => callbackCount++));
+                next.OnEnter((_) => callbackCount++);
+                builder.OnTransitionCompleted((_) => callbackCount++);
             }, "initial")();
 
-            var exception = Assert.Throws<InvalidOperationException>(() => machine.Trigger("advance"));
+            machine.Trigger("advance");
 
-            Assert.Equal("before-exit failed", exception.Message);
-            Assert.Equal("initial", machine.CurrentState);
-            Assert.Equal(0, transitionCallbackCount);
+            Assert.Equal("next", machine.CurrentState);
+            Assert.Equal(3, callbackCount);
         }
 
         [Fact]

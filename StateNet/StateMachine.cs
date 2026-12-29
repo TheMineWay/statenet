@@ -23,16 +23,16 @@ namespace StateNet
 
         #region Events
 
-        private event Transition<S, A, C>.OnTransitionEvent? TransitionCompletedEvent;
-        private event Action<TransitionRejectionInfo<S, A, C>>? TransitionRejectedEvent;
-        private event Action<ContextChangedInfo<S, A, C>>? ContextChangedEvent;
-        private event Action<StateMachine<S, A, C>>? InitializedEvent;
+        private readonly CallbackList<TransitionInfo<S, A, C>> TransitionCompletedEvent = new();
+        private readonly CallbackList<TransitionRejectionInfo<S, A, C>> TransitionRejectedEvent = new();
+        private readonly CallbackList<ContextChangedInfo<S, A, C>> ContextChangedEvent = new();
+        private readonly CallbackList<StateMachine<S, A, C>> InitializedEvent = new();
         private bool isInitialized;
 
         internal void InvokeOnInitialized()
         {
             isInitialized = true;
-            InitializedEvent?.Invoke(this);
+            InitializedEvent.Invoke(this);
         }
 
         #endregion
@@ -60,7 +60,7 @@ namespace StateNet
                         : TransitionRejectionReason.NoTransitionForAction,
                     Machine = this,
                 };
-                TransitionRejectedEvent?.Invoke(rejectionInfo);
+                TransitionRejectedEvent.Invoke(rejectionInfo);
                 return;
             }
 
@@ -68,7 +68,7 @@ namespace StateNet
             // TODO: this might be configurable in the future
             if (CurrentState.Equals(transition.targetState))
             {
-                TransitionRejectedEvent?.Invoke(new TransitionRejectionInfo<S, A, C>
+                TransitionRejectedEvent.Invoke(new TransitionRejectionInfo<S, A, C>
                 {
                     CurrentState = oldStateName,
                     Action = action,
@@ -95,7 +95,7 @@ namespace StateNet
             current.InvokeOnEnter(transitionInfo);
 
             // Machine events
-            TransitionCompletedEvent?.Invoke(transitionInfo);
+            TransitionCompletedEvent.Invoke(transitionInfo);
         }
 
         public void SetContext(C context) {
@@ -103,7 +103,7 @@ namespace StateNet
             if (EqualityComparer<C?>.Default.Equals(previousContext, context)) return;
 
             Context = context;
-            ContextChangedEvent?.Invoke(new ContextChangedInfo<S, A, C>
+            ContextChangedEvent.Invoke(new ContextChangedInfo<S, A, C>
             {
                 PreviousContext = previousContext,
                 CurrentContext = context,
@@ -118,41 +118,78 @@ namespace StateNet
 
         public C MutateContext(Func<C, C> mutateFn)
         {
-            SetContext(mutateFn(Context));
-            return Context;
+            SetContext(mutateFn(Context!));
+            return Context!;
         }
 
         // From any state
         public AnonymousState<S, A, C> AnyState() => anyState;
 
+        #endregion
+
+        #region Events API
+
         public StateMachine<S, A, C> OnTransitionCompleted(Transition<S, A, C>.OnTransitionEvent callback)
         {
-            TransitionCompletedEvent += callback;
+            TransitionCompletedEvent.Add(callback, callback.Invoke);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnTransitionCompleted(Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            TransitionCompletedEvent.Add(callback);
             return this;
         }
 
         public StateMachine<S, A, C> OnTransitionRejected(Action<TransitionRejectionInfo<S, A, C>> callback)
         {
-            TransitionRejectedEvent += callback;
+            TransitionRejectedEvent.Add(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnTransitionRejected(Func<TransitionRejectionInfo<S, A, C>, Task> callback)
+        {
+            TransitionRejectedEvent.Add(callback);
             return this;
         }
 
         public StateMachine<S, A, C> OnContextChanged(Action<ContextChangedInfo<S, A, C>> callback)
         {
-            ContextChangedEvent += callback;
+            ContextChangedEvent.Add(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnContextChanged(Func<ContextChangedInfo<S, A, C>, Task> callback)
+        {
+            ContextChangedEvent.Add(callback);
             return this;
         }
 
         public StateMachine<S, A, C> OnInitialized(Action<StateMachine<S, A, C>> callback)
         {
             if (isInitialized)
-                callback(this);
+                CallbackRunner.Invoke(() => callback(this));
             else
-                InitializedEvent += callback;
+                InitializedEvent.Add(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnInitialized(Func<StateMachine<S, A, C>, Task> callback)
+        {
+            if (isInitialized)
+                CallbackRunner.Invoke(() => callback(this));
+            else
+                InitializedEvent.Add(callback);
             return this;
         }
 
         public StateMachine<S, A, C> OnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnEnter(callback);
             return this;
@@ -164,7 +201,19 @@ namespace StateNet
             return this;
         }
 
+        public StateMachine<S, A, C> OnExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            states[stateName].OnExit(callback);
+            return this;
+        }
+
         public StateMachine<S, A, C> OnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnBeforeEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnBeforeEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnBeforeEnter(callback);
             return this;
@@ -176,7 +225,19 @@ namespace StateNet
             return this;
         }
 
+        public StateMachine<S, A, C> OnBeforeExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            states[stateName].OnBeforeExit(callback);
+            return this;
+        }
+
         public StateMachine<S, A, C> RemoveOnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnEnter(callback);
             return this;
@@ -188,7 +249,19 @@ namespace StateNet
             return this;
         }
 
+        public StateMachine<S, A, C> RemoveOnExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            states[stateName].RemoveOnExit(callback);
+            return this;
+        }
+
         public StateMachine<S, A, C> RemoveOnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnBeforeEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnBeforeEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnBeforeEnter(callback);
             return this;
@@ -200,13 +273,17 @@ namespace StateNet
             return this;
         }
 
-        // Info API
-
-        public S[] GetStates() => [.. states.Keys];
+        public StateMachine<S, A, C> RemoveOnBeforeExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
+        {
+            states[stateName].RemoveOnBeforeExit(callback);
+            return this;
+        }
 
         #endregion
 
-        #region Info
+        #region Info API
+
+        public S[] GetStates() => [.. states.Keys];
 
         public S CurrentState { get; protected set; }
         readonly protected Dictionary<S, State<S, A, C>> states = [];
