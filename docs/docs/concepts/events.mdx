@@ -50,6 +50,17 @@ green.OnEnter(info => Console.WriteLine("First enter handler"))
 
 The same applies to the other lifecycle hooks. All handlers receive the same transition information. During `OnBeforeExit` and `OnBeforeEnter`, `Machine.CurrentState` is still the source state; during the transition callback, `OnExit`, and `OnEnter`, it is the destination state.
 
+## Machine events
+
+Register machine-level handlers on the builder passed to `Factory`, or on a machine instance:
+
+- `OnTransitionCompleted(handler)` runs after the transition callback and all source/destination state lifecycle handlers complete successfully. It receives the same `TransitionInfo` as those handlers.
+- `OnTransitionRejected(handler)` runs when an action has no eligible transition, all candidate conditions fail, or the selected transition targets the current state. Its `TransitionRejectionInfo` includes `CurrentState`, `Action`, `Machine`, and a `Reason` (`NoTransitionForAction`, `ConditionsNotMet`, or `TargetIsCurrentState`).
+- `OnContextChanged(handler)` runs after `SetContext` or `MutateContext` changes the context. Its `ContextChangedInfo` includes `PreviousContext`, `CurrentContext`, and `Machine`. Updates whose old and new values compare equal using the default equality comparer do not raise this event.
+- `OnInitialized(handler)` runs after the factory builder finishes configuring a machine. Register it in the builder to observe initialization; registering it on an already-created machine invokes it immediately.
+
+Machine events also support multiple handlers of the same type, invoked in registration order. A rejected transition does not invoke transition-completed or state lifecycle handlers.
+
 Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
 
 ```csharp
