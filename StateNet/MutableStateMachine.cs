@@ -11,6 +11,7 @@ namespace StateNet
         {
             var machine = new MutableStateMachine<S, A, C>(initialState, initialContext);
             builder(machine);
+            machine.InvokeOnInitialized();
             return machine;
         };
 

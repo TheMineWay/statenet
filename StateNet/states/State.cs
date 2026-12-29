@@ -15,18 +15,56 @@
             return this;
         }
 
-        // State API
+        #region Events API
 
-        public new State<S, A, C> OnEnter(OnStateEvent onEnter)
+        public new State<S, A, C> OnEnter(OnStateEvent callback)
         {
-            base.OnEnter(onEnter);
+            base.OnEnter(callback);
             return this;
         }
 
-        public new State<S, A, C> OnExit(OnStateEvent onExit)
+        public new State<S, A, C> OnExit(OnStateEvent callback)
         {
-            base.OnExit(onExit);
+            base.OnExit(callback);
             return this;
         }
+
+        public new State<S, A, C> OnBeforeEnter(OnStateEvent callback)
+        {
+            base.OnBeforeEnter(callback);
+            return this;
+        }
+
+        public new State<S, A, C> OnBeforeExit(OnStateEvent callback)
+        {
+            base.OnBeforeExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnEnter(OnStateEvent callback)
+        {
+            base.RemoveOnEnter(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnExit(OnStateEvent callback)
+        {
+            base.RemoveOnExit(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnBeforeEnter(OnStateEvent callback)
+        {
+            base.RemoveOnBeforeEnter(callback);
+            return this;
+        }
+
+        public new State<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
+        {
+            base.RemoveOnBeforeExit(callback);
+            return this;
+        }
+
+        #endregion
     }
 }

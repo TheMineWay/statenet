@@ -7,30 +7,42 @@ namespace StateNet.States
 
         public delegate void OnStateEvent(TransitionInfo<S, A, C> transitionInfo);
 
-        public readonly Dictionary<A, List<Transition<S, A, C>>> transitions = [];
-        internal AnonymousState(Dictionary<A, List<Transition<S, A, C>>>? transitions = null, OnStateEvent? onEnter = null, OnStateEvent? onExit = null)
+        private readonly Dictionary<A, List<Transition<S, A, C>>> transitions = [];
+        internal AnonymousState(Dictionary<A, List<Transition<S, A, C>>>? transitions = null, OnStateEvent? onEnter = null, OnStateEvent? onExit = null, OnStateEvent? onBeforeEnter = null, OnStateEvent? onBeforeExit = null)
         {
             if (transitions != null) this.transitions = transitions;
 
             // Register default events
-            if (onEnter != null) this.onEnter += onEnter;
-            if (onExit != null) this.onExit += onExit;
+            if (onEnter != null) OnEnterEvent += onEnter;
+            if (onExit != null) OnExitEvent += onExit;
+            if (onBeforeEnter != null) BeforeEnterEvent += onBeforeEnter;
+            if (onBeforeExit != null) BeforeExitEvent += onBeforeExit;
         }
 
         #region Events
 
-        private OnStateEvent? onEnter;
-        internal void InvokeOnEnter(TransitionInfo<S, A, C> transitionInfo) => onEnter?.Invoke(transitionInfo);
+        private event OnStateEvent? OnEnterEvent;
+        internal void InvokeOnEnter(TransitionInfo<S, A, C> transitionInfo) => OnEnterEvent?.Invoke(transitionInfo);
 
-        private OnStateEvent? onExit;
-        internal void InvokeOnExit(TransitionInfo<S, A, C> transitionInfo) => onExit?.Invoke(transitionInfo);
+        private event OnStateEvent? OnExitEvent;
+        internal void InvokeOnExit(TransitionInfo<S, A, C> transitionInfo) => OnExitEvent?.Invoke(transitionInfo);
+
+        private event OnStateEvent? BeforeEnterEvent;
+        internal void InvokeBeforeEnter(TransitionInfo<S, A, C> transitionInfo) => BeforeEnterEvent?.Invoke(transitionInfo);
+
+        private event OnStateEvent? BeforeExitEvent;
+        internal void InvokeBeforeExit(TransitionInfo<S, A, C> transitionInfo) => BeforeExitEvent?.Invoke(transitionInfo);
 
         #endregion
 
         #region Transitions API
 
-        public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState) => AddTransition(action, new Transition<S, A, C>(targetState.name));
-        public Transition<S, A, C> AddTransition(A action, S targetStateName) => AddTransition(action, new Transition<S, A, C>(targetStateName));
+        public Transition<S, A, C> AddTransition(A action, State<S, A, C> targetState, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
+            AddTransition(action, new Transition<S, A, C>(targetState, onTransition));
+
+        public Transition<S, A, C> AddTransition(A action, S targetStateName, Transition<S, A, C>.OnTransitionEvent? onTransition = null) =>
+            AddTransition(action, new Transition<S, A, C>(targetStateName, onTransition));
+
         public Transition<S, A, C> AddTransition(A action, Transition<S, A, C> transition)
         {
             if (!transitions.ContainsKey(action)) transitions[action] = [];
@@ -44,23 +56,61 @@ namespace StateNet.States
             return this;
         }
 
-        // State API
-
-        public AnonymousState<S, A, C> OnEnter(OnStateEvent onEnter)
-        {
-            this.onEnter += onEnter;
-            return this;
-        }
-
-        public AnonymousState<S, A, C> OnExit(OnStateEvent onExit)
-        {
-            this.onExit += onExit;
-            return this;
-        }
-
         public List<Transition<S, A, C>>? GetTransitions(A action) {
             transitions.TryGetValue(action, out List<Transition<S, A, C>>? value);
             return value;
+        }
+
+        #endregion
+
+        #region Events API
+
+        public AnonymousState<S, A, C> OnEnter(OnStateEvent callback)
+        {
+            OnEnterEvent += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnExit(OnStateEvent callback)
+        {
+            OnExitEvent += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeEnter(OnStateEvent callback)
+        {
+            BeforeEnterEvent += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeExit(OnStateEvent callback)
+        {
+            BeforeExitEvent += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnEnter(OnStateEvent callback)
+        {
+            OnEnterEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnExit(OnStateEvent callback)
+        {
+            OnExitEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeEnter(OnStateEvent callback)
+        {
+            BeforeEnterEvent -= callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> RemoveOnBeforeExit(OnStateEvent callback)
+        {
+            BeforeExitEvent -= callback;
+            return this;
         }
 
         #endregion
@@ -115,9 +165,12 @@ namespace StateNet.States
             return tr;
         }
 
-        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action)
+        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action, out bool hasCandidates)
         {
-            foreach (var transition in GetSortedActionTransitionsList(machine, action))
+            var candidates = GetSortedActionTransitionsList(machine, action);
+            hasCandidates = candidates.Count > 0;
+
+            foreach (var transition in candidates)
             {
                 if (!transition.IsConditional()) return transition;
 
