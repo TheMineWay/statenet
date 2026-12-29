@@ -2,7 +2,7 @@ using StateNet.Info;
 
 namespace StateNet.Tests
 {
-    public class EventsTest
+    public class StateLifecycleEventsTest
     {
         [Fact]
         public void TransitionCallbackUsesConstructorRegistration()

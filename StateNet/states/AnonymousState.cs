@@ -137,9 +137,12 @@ namespace StateNet.States
             return tr;
         }
 
-        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action)
+        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action, out bool hasCandidates)
         {
-            foreach (var transition in GetSortedActionTransitionsList(machine, action))
+            var candidates = GetSortedActionTransitionsList(machine, action);
+            hasCandidates = candidates.Count > 0;
+
+            foreach (var transition in candidates)
             {
                 if (!transition.IsConditional()) return transition;
 

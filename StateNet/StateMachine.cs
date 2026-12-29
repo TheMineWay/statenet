@@ -15,8 +15,25 @@ namespace StateNet
         {
             var machine = new MutableStateMachine<S, A, C>(initialState, initialContext);
             builder(machine);
+            machine.InvokeOnInitialized();
             return machine;
         };
+
+        #endregion
+
+        #region Events
+
+        private event Transition<S, A, C>.OnTransitionEvent? TransitionCompletedEvent;
+        private event Action<TransitionRejectionInfo<S, A, C>>? TransitionRejectedEvent;
+        private event Action<ContextChangedInfo<S, A, C>>? ContextChangedEvent;
+        private event Action<StateMachine<S, A, C>>? InitializedEvent;
+        private bool isInitialized;
+
+        internal void InvokeOnInitialized()
+        {
+            isInitialized = true;
+            InitializedEvent?.Invoke(this);
+        }
 
         #endregion
 
@@ -31,12 +48,35 @@ namespace StateNet
             var oldStateName = CurrentState;
 
             // Get the first valid transition
-            var transition = oldState.GetTransitionByAction(this, action);
-            if (transition == null) return; // If none is valid, abort
+            var transition = oldState.GetTransitionByAction(this, action, out var hasCandidates);
+            if (transition == null)
+            {
+                var rejectionInfo = new TransitionRejectionInfo<S, A, C>
+                {
+                    CurrentState = oldStateName,
+                    Action = action,
+                    Reason = hasCandidates
+                        ? TransitionRejectionReason.ConditionsNotMet
+                        : TransitionRejectionReason.NoTransitionForAction,
+                    Machine = this,
+                };
+                TransitionRejectedEvent?.Invoke(rejectionInfo);
+                return;
+            }
 
             // Disable transitions to itself
             // TODO: this might be configurable in the future
-            if (CurrentState.Equals(transition.targetState)) return;
+            if (CurrentState.Equals(transition.targetState))
+            {
+                TransitionRejectedEvent?.Invoke(new TransitionRejectionInfo<S, A, C>
+                {
+                    CurrentState = oldStateName,
+                    Action = action,
+                    Reason = TransitionRejectionReason.TargetIsCurrentState,
+                    Machine = this,
+                });
+                return;
+            }
 
             // Get transition info
             TransitionInfo<S, A, C> transitionInfo = new() { FromState = oldStateName, ToState = transition.targetState, Via = action, Machine = this };
@@ -53,10 +93,22 @@ namespace StateNet
             // Invoke state events
             oldState.InvokeOnExit(transitionInfo);
             current.InvokeOnEnter(transitionInfo);
+
+            // Machine events
+            TransitionCompletedEvent?.Invoke(transitionInfo);
         }
 
         public void SetContext(C context) {
+            var previousContext = Context;
+            if (EqualityComparer<C?>.Default.Equals(previousContext, context)) return;
+
             Context = context;
+            ContextChangedEvent?.Invoke(new ContextChangedInfo<S, A, C>
+            {
+                PreviousContext = previousContext,
+                CurrentContext = context,
+                Machine = this,
+            });
         }
 
         public void SetState(S state)
@@ -72,6 +124,33 @@ namespace StateNet
 
         // From any state
         public AnonymousState<S, A, C> AnyState() => anyState;
+
+        public StateMachine<S, A, C> OnTransitionCompleted(Transition<S, A, C>.OnTransitionEvent callback)
+        {
+            TransitionCompletedEvent += callback;
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnTransitionRejected(Action<TransitionRejectionInfo<S, A, C>> callback)
+        {
+            TransitionRejectedEvent += callback;
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnContextChanged(Action<ContextChangedInfo<S, A, C>> callback)
+        {
+            ContextChangedEvent += callback;
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnInitialized(Action<StateMachine<S, A, C>> callback)
+        {
+            if (isInitialized)
+                callback(this);
+            else
+                InitializedEvent += callback;
+            return this;
+        }
 
         // Info API
 
