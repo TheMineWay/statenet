@@ -29,7 +29,7 @@ We welcome code contributions! To ensure smooth collaboration, please follow the
 
 3. **Write Clear and Documented Code:**  
    - Follow the project's coding conventions.
-   - Include comments where necessary.
+   - Add concise XML `<summary>` documentation to every new or changed C# method and property. Focus on usage and behavior rather than repeating signatures; follow the repository's [C# API documentation skill](.github/skills/csharp-api-documentation/SKILL.md).
    - Ensure your code is fully tested.
 
 4. **Document Changes in Docusaurus:**  
