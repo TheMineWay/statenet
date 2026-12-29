@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: State and transition events
-description: Register StateNet transition callbacks and state OnEnter or OnExit handlers, including their execution order.
+description: Register StateNet transition callbacks and state lifecycle handlers, including their execution order.
 ---
 
 # React to transitions with events
@@ -23,17 +23,32 @@ var machineBlueprint =
         green.AddTransition(LightAction.Change, yellow);
         yellow.AddTransition(LightAction.Change, red);
 
-        red.OnExit(info =>
+        red.OnBeforeExit(info =>
             Console.WriteLine($"Leaving {info.FromState} via {info.Via}"));
+        green.OnBeforeEnter(info =>
+            Console.WriteLine($"About to enter {info.ToState}"));
         green.OnEnter(info =>
             Console.WriteLine($"Entered {info.ToState}"));
     }, LightState.Red, initialContext: 0);
 ```
 
+## State lifecycle events
+
 Register state handlers on the `State` returned by `AddState`:
 
-- `OnEnter(handler)` runs when a successful transition enters that state.
-- `OnExit(handler)` runs when a successful transition leaves that state.
+- `OnBeforeExit(handler)` runs for the source state before the transition is applied.
+- `OnBeforeEnter(handler)` runs for the destination state before the transition is applied.
+- `OnExit(handler)` runs for the source state after the transition is applied.
+- `OnEnter(handler)` runs for the destination state after the transition is applied.
+
+You can register more than one handler for an event type. They run in registration order:
+
+```csharp
+green.OnEnter(info => Console.WriteLine("First enter handler"))
+    .OnEnter(info => Console.WriteLine("Second enter handler"));
+```
+
+The same applies to the other lifecycle hooks. All handlers receive the same transition information. During `OnBeforeExit` and `OnBeforeEnter`, `Machine.CurrentState` is still the source state; during the transition callback, `OnExit`, and `OnEnter`, it is the destination state.
 
 Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
 
@@ -45,6 +60,6 @@ var transition = new Transition<LightState, LightAction, int>(
 red.AddTransition(LightAction.Change, transition);
 ```
 
-For a successful transition, the destination is set first, then the transition callback runs, followed by the source state's `OnExit`, then the destination state's `OnEnter`. The callback information describes that transition. The initial state's `OnEnter` is not called just because a machine was created.
+For a successful transition, the source state's `OnBeforeExit` runs first, followed by the destination state's `OnBeforeEnter`. StateNet then sets the destination as `CurrentState`, invokes the transition callback, then the source state's `OnExit`, and finally the destination state's `OnEnter`. The callback information describes that transition. No lifecycle handlers run merely because a machine is created with an initial state.
 
-If no transition is selected, or if the selected transition targets the current state, these callbacks are not invoked.
+If no transition is selected, or if the selected transition targets the current state, none of these callbacks are invoked. Any-state transitions also invoke the actual source and destination states' lifecycle handlers. As StateNet adds lifecycle hooks, they will be documented in this section.
