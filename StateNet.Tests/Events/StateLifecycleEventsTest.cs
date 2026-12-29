@@ -22,6 +22,68 @@ namespace StateNet.Tests
         }
 
         [Fact]
+        public void AddTransitionCallbackWorksWithStateAndNameTargets()
+        {
+            var events = new List<string>();
+            StateMachine<string, string, int>? expectedMachine = null;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                builder.AddState("final");
+
+                initial.AddTransition("advance", next, (info) =>
+                {
+                    AssertTransitionInfo(info, "initial", "next", "advance");
+                    Assert.Equal("next", info.Machine.CurrentState);
+                    events.Add("advance");
+                });
+                next.AddTransition("finish", "final", (info) =>
+                {
+                    AssertTransitionInfo(info, "next", "final", "finish");
+                    Assert.Equal("final", info.Machine.CurrentState);
+                    events.Add("finish");
+                });
+            }, "initial")();
+            expectedMachine = machine;
+
+            void AssertTransitionInfo(TransitionInfo<string, string, int> info, string from, string to, string action)
+            {
+                Assert.Equal(from, info.FromState);
+                Assert.Equal(to, info.ToState);
+                Assert.Equal(action, info.Via);
+                Assert.Same(expectedMachine, info.Machine);
+            }
+
+            machine.Trigger("advance");
+            machine.Trigger("finish");
+
+            Assert.Equal(["advance", "finish"], events);
+            Assert.Equal("final", machine.CurrentState);
+        }
+
+        [Fact]
+        public void AddTransitionCallbackRunsOnlyForSelectedConditionalTransition()
+        {
+            var callbacks = new List<string>();
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var rejected = builder.AddState("rejected");
+                var selected = builder.AddState("selected");
+
+                initial.AddTransition("choose", rejected, (_) => callbacks.Add("rejected"))
+                    .When((_) => false);
+                initial.AddTransition("choose", selected, (_) => callbacks.Add("selected"));
+            }, "initial")();
+
+            machine.Trigger("choose");
+
+            Assert.Equal(["selected"], callbacks);
+            Assert.Equal("selected", machine.CurrentState);
+        }
+
+        [Fact]
         public void StateCallbacksRunInRegistrationOrder()
         {
             var events = new List<string>();
@@ -192,6 +254,7 @@ namespace StateNet.Tests
         {
             var selected = "green";
             var events = new List<string>();
+            StateMachine<string, string, int>? expectedMachine = null;
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
                 var initial = builder.AddState("initial");
@@ -207,11 +270,19 @@ namespace StateNet.Tests
 
                 var branches = new Dictionary<string, Transition<string, string, int>>
                 {
-                    ["green"] = new("green", (_) => events.Add("green-transition")),
+                    ["green"] = new("green", (info) =>
+                    {
+                        Assert.Equal("initial", info.FromState);
+                        Assert.Equal("green", info.ToState);
+                        Assert.Equal("change", info.Via);
+                        Assert.Same(expectedMachine, info.Machine);
+                        events.Add("green-transition");
+                    }),
                     ["red"] = new("red", (_) => events.Add("red-transition")),
                 };
                 initial.AddBranchedTransition("change", () => selected, branches);
             }, "initial")();
+            expectedMachine = machine;
 
             machine.Trigger("change");
 
@@ -219,6 +290,36 @@ namespace StateNet.Tests
                 ["before-exit", "green-before-enter", "green-transition", "exit", "green-enter"],
                 events);
             Assert.Equal("green", machine.CurrentState);
+        }
+
+        [Fact]
+        public void BranchedTransitionWithoutMatchingBranchDoesNotInvokeBranchCallbacks()
+        {
+            var callbacks = new List<string>();
+            TransitionRejectionInfo<string, string, int>? rejection = null;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                builder.AddState("green");
+                builder.AddState("red");
+                var branches = new Dictionary<string, Transition<string, string, int>>
+                {
+                    ["green"] = new("green", (_) => callbacks.Add("green")),
+                    ["red"] = new("red", (_) => callbacks.Add("red")),
+                };
+                initial.AddBranchedTransition("change", () => "blue", branches);
+                builder.OnTransitionRejected((info) => rejection = info);
+            }, "initial")();
+
+            machine.Trigger("change");
+
+            Assert.Empty(callbacks);
+            Assert.Equal("initial", machine.CurrentState);
+            Assert.NotNull(rejection);
+            Assert.Equal("initial", rejection.Value.CurrentState);
+            Assert.Equal("change", rejection.Value.Action);
+            Assert.Equal(TransitionRejectionReason.ConditionsNotMet, rejection.Value.Reason);
+            Assert.Same(machine, rejection.Value.Machine);
         }
 
         [Fact]

@@ -80,16 +80,20 @@ The same pattern is available for `OnBeforeEnter`, `OnBeforeExit`, and `OnExit`,
 
 Each factory invocation creates its own state instances. Adding or removing a handler through one machine therefore does not change another machine created from the same blueprint.
 
-Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
+Attach a callback to a specific transition either through the `Transition` constructor or directly in `AddTransition`:
 
 ```csharp
+red.AddTransition(
+    LightAction.Change,
+    green,
+    onTransition: info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
+
 var transition = new Transition<LightState, LightAction, int>(
     LightState.Green,
-    info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
-
+    onTransition: info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
 red.AddTransition(LightAction.Change, transition);
 ```
 
-For a successful transition, the source state's `OnBeforeExit` runs first, followed by the destination state's `OnBeforeEnter`. StateNet then sets the destination as `CurrentState`, invokes the transition callback, then the source state's `OnExit`, and finally the destination state's `OnEnter`. The callback information describes that transition. No lifecycle handlers run merely because a machine is created with an initial state.
+The transition callback runs only when that transition is selected and taken: its conditions must pass, it must win transition priority, and it must not target the current state. For a successful transition, the source state's `OnBeforeExit` runs first, followed by the destination state's `OnBeforeEnter`. StateNet then sets the destination as `CurrentState`, invokes the transition callback, then the source state's `OnExit`, and finally the destination state's `OnEnter`. The callback information describes that transition. No lifecycle handlers run merely because a machine is created with an initial state.
 
 If no transition is selected, or if the selected transition targets the current state, `OnTransitionRejected` runs; transition-completed and state lifecycle handlers do not. Any-state transitions also invoke the actual source and destination states' lifecycle handlers. As StateNet adds lifecycle hooks, they will be documented in this section.
