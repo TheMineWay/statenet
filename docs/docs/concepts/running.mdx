@@ -34,9 +34,9 @@ Every invocation of `machineBlueprint()` creates a separate machine with its own
 
 - `CurrentState` reads the current state identifier.
 - `GetStates()` returns the identifiers of states currently defined in the machine.
-- `SetState(state)` directly changes the current identifier without running a transition or state events.
+- `SetState(state)` directly changes the current identifier without running a transition or state lifecycle events.
 
-Use `Trigger` for normal workflow changes. `SetState` is an explicit override and does not execute transition callbacks, `OnExit`, or `OnEnter`.
+Use `Trigger` for normal workflow changes. `SetState` is an explicit override and does not execute transition callbacks or state lifecycle events such as `OnBeforeExit`, `OnBeforeEnter`, `OnExit`, and `OnEnter`.
 
 ## When an action is triggered
 
