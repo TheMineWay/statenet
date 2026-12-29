@@ -300,5 +300,65 @@ namespace StateNet.Tests
 
             Assert.False(initialized);
         }
+
+        [Fact]
+        public void MachineEventsCanBeRegisteredAfterOperationAndStayInstanceScoped()
+        {
+            var blueprint = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                initial.AddTransition("advance", next);
+                next.AddTransition("back", initial);
+            }, "initial", 0);
+            var firstMachine = blueprint();
+            var secondMachine = blueprint();
+
+            firstMachine.Trigger("advance");
+            Assert.Equal("next", firstMachine.CurrentState);
+
+            var events = new List<string>();
+            firstMachine.OnTransitionCompleted(info =>
+            {
+                Assert.Same(firstMachine, info.Machine);
+                events.Add($"completed:{info.FromState}->{info.ToState}");
+            });
+            firstMachine.OnTransitionRejected(info =>
+            {
+                Assert.Same(firstMachine, info.Machine);
+                events.Add($"rejected:{info.CurrentState}:{info.Action}");
+            });
+            firstMachine.OnContextChanged(info =>
+            {
+                Assert.Same(firstMachine, info.Machine);
+                events.Add($"context:{info.PreviousContext}->{info.CurrentContext}");
+            });
+            firstMachine.OnInitialized(machine =>
+            {
+                Assert.Same(firstMachine, machine);
+                events.Add("initialized");
+            });
+
+            firstMachine.Trigger("back");
+            firstMachine.Trigger("missing");
+            firstMachine.SetContext(1);
+
+            secondMachine.Trigger("advance");
+            secondMachine.Trigger("missing");
+            secondMachine.SetContext(2);
+
+            Assert.Equal(
+                [
+                    "initialized",
+                    "completed:next->initial",
+                    "rejected:initial:missing",
+                    "context:0->1",
+                ],
+                events);
+            Assert.Equal("initial", firstMachine.CurrentState);
+            Assert.Equal("next", secondMachine.CurrentState);
+            Assert.Equal(1, firstMachine.Context);
+            Assert.Equal(2, secondMachine.Context);
+        }
     }
 }
