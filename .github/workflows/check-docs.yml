@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - develop # Adjust the branches as necessary
+      - 'release/*'
 
 jobs:
   build-docs:
