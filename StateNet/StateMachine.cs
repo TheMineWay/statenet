@@ -38,17 +38,21 @@ namespace StateNet
             // TODO: this might be configurable in the future
             if (CurrentState.Equals(transition.targetState)) return;
 
-            CurrentState = transition.targetState; // Change current state
-
             // Get transition info
             TransitionInfo<S, A, C> transitionInfo = new() { FromState = oldStateName, ToState = transition.targetState, Via = action, Machine = this };
+
+            var current = states[transition.targetState];
+            oldState.InvokeBeforeExit(transitionInfo);
+            current.InvokeBeforeEnter(transitionInfo);
+
+            CurrentState = transition.targetState; // Change current state
 
             // Trigger transition with context info (action and machine)
             transition.Transitate(transitionInfo);
 
             // Invoke state events
             oldState.InvokeOnExit(transitionInfo);
-            states[CurrentState].InvokeOnEnter(transitionInfo);
+            current.InvokeOnEnter(transitionInfo);
         }
 
         public void SetContext(C context) {

@@ -43,6 +43,82 @@ namespace StateNet.Tests
         }
 
         [Fact]
+        public void BeforeAndAfterStateCallbacksRunInLifecycleOrder()
+        {
+            var events = new List<string>();
+            StateMachine<string, string, int>? expectedMachine = null;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+
+                initial.OnBeforeExit((info) =>
+                {
+                    AssertTransitionInfo(info);
+                    Assert.Equal("initial", info.Machine.CurrentState);
+                    events.Add("before-exit");
+                });
+                next.OnBeforeEnter((info) =>
+                {
+                    AssertTransitionInfo(info);
+                    Assert.Equal("initial", info.Machine.CurrentState);
+                    events.Add("before-enter");
+                });
+                initial.AddTransition("advance", new Transition<string, string, int>("next", (info) =>
+                {
+                    AssertTransitionInfo(info);
+                    Assert.Equal("next", info.Machine.CurrentState);
+                    events.Add("transition");
+                }));
+                initial.OnExit((info) =>
+                {
+                    AssertTransitionInfo(info);
+                    Assert.Equal("next", info.Machine.CurrentState);
+                    events.Add("exit");
+                });
+                next.OnEnter((info) =>
+                {
+                    AssertTransitionInfo(info);
+                    Assert.Equal("next", info.Machine.CurrentState);
+                    events.Add("enter");
+                });
+            }, "initial")();
+            expectedMachine = machine;
+
+            void AssertTransitionInfo(TransitionInfo<string, string, int> info)
+            {
+                Assert.Equal("initial", info.FromState);
+                Assert.Equal("next", info.ToState);
+                Assert.Equal("advance", info.Via);
+                Assert.Same(expectedMachine, info.Machine);
+            }
+
+            machine.Trigger("advance");
+
+            Assert.Equal(["before-exit", "before-enter", "transition", "exit", "enter"], events);
+            Assert.Equal("next", machine.CurrentState);
+        }
+
+        [Fact]
+        public void ExceptionFromBeforeCallbackAbortsTransition()
+        {
+            var transitionCallbackCount = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                builder.AddState("next");
+                initial.OnBeforeExit((_) => throw new InvalidOperationException("before-exit failed"));
+                initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => transitionCallbackCount++));
+            }, "initial")();
+
+            var exception = Assert.Throws<InvalidOperationException>(() => machine.Trigger("advance"));
+
+            Assert.Equal("before-exit failed", exception.Message);
+            Assert.Equal("initial", machine.CurrentState);
+            Assert.Equal(0, transitionCallbackCount);
+        }
+
+        [Fact]
         public void TransitionCallbackReceivesCurrentMachineAndContext()
         {
             TransitionInfo<string, string, int>? received = null;

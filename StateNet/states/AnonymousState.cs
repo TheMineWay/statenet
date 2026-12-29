@@ -25,6 +25,12 @@ namespace StateNet.States
         private OnStateEvent? onExit;
         internal void InvokeOnExit(TransitionInfo<S, A, C> transitionInfo) => onExit?.Invoke(transitionInfo);
 
+        private OnStateEvent? beforeEnter;
+        internal void InvokeBeforeEnter(TransitionInfo<S, A, C> transitionInfo) => beforeEnter?.Invoke(transitionInfo);
+
+        private OnStateEvent? beforeExit;
+        internal void InvokeBeforeExit(TransitionInfo<S, A, C> transitionInfo) => beforeExit?.Invoke(transitionInfo);
+
         #endregion
 
         #region Transitions API
@@ -44,23 +50,37 @@ namespace StateNet.States
             return this;
         }
 
-        // State API
-
-        public AnonymousState<S, A, C> OnEnter(OnStateEvent onEnter)
-        {
-            this.onEnter += onEnter;
-            return this;
-        }
-
-        public AnonymousState<S, A, C> OnExit(OnStateEvent onExit)
-        {
-            this.onExit += onExit;
-            return this;
-        }
-
         public List<Transition<S, A, C>>? GetTransitions(A action) {
             transitions.TryGetValue(action, out List<Transition<S, A, C>>? value);
             return value;
+        }
+
+        #endregion
+
+        #region Events API
+
+        public AnonymousState<S, A, C> OnEnter(OnStateEvent callback)
+        {
+            onEnter += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnExit(OnStateEvent callback)
+        {
+            onExit += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeEnter(OnStateEvent callback)
+        {
+            beforeEnter += callback;
+            return this;
+        }
+
+        public AnonymousState<S, A, C> OnBeforeExit(OnStateEvent callback)
+        {
+            beforeExit += callback;
+            return this;
         }
 
         #endregion
