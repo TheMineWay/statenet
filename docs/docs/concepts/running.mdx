@@ -40,6 +40,6 @@ Use `Trigger` for normal workflow changes. `SetState` is an explicit override an
 
 ## When an action is triggered
 
-StateNet checks transitions for the current state and action. If no transition is eligible, the machine stays where it is and no transition or state events run.
+StateNet checks transitions for the current state and action. If no transition is eligible, the machine stays where it is and `OnTransitionRejected` runs; transition-completed and state lifecycle handlers do not.
 
 The transition is not applied if its destination is the current state. Otherwise, `CurrentState` changes to the destination and the selected transition's callback and state events run.

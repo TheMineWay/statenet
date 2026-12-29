@@ -10,6 +10,7 @@ StateNet offers callbacks at the transition and state level. Each callback recei
 
 ```csharp
 using StateNet;
+using StateNet.States;
 
 var machineBlueprint =
     StateMachine<LightState, LightAction, int>.Factory(mb =>
@@ -61,6 +62,24 @@ Register machine-level handlers on the builder passed to `Factory`, or on a mach
 
 Machine events also support multiple handlers of the same type, invoked in registration order. A rejected transition does not invoke transition-completed or state lifecycle handlers.
 
+## Add or remove state handlers after creation
+
+After a machine is initialized, use its state identifier to register or remove lifecycle handlers without exposing the mutable state object:
+
+```csharp
+var machine = machineBlueprint();
+AnonymousState<LightState, LightAction, int>.OnStateEvent entered =
+    info => Console.WriteLine($"Entered {info.ToState}");
+
+machine.OnEnter(LightState.Green, entered);
+// Later, when this handler is no longer needed:
+machine.RemoveOnEnter(LightState.Green, entered);
+```
+
+The same pattern is available for `OnBeforeEnter`, `OnBeforeExit`, and `OnExit`, with corresponding `RemoveOnBeforeEnter`, `RemoveOnBeforeExit`, and `RemoveOnExit` methods. Pass the same delegate instance to remove it; store a lambda in a variable if it must be removed later. The machine throws `KeyNotFoundException` if the state identifier is not defined.
+
+Each factory invocation creates its own state instances. Adding or removing a handler through one machine therefore does not change another machine created from the same blueprint.
+
 Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
 
 ```csharp
@@ -73,4 +92,4 @@ red.AddTransition(LightAction.Change, transition);
 
 For a successful transition, the source state's `OnBeforeExit` runs first, followed by the destination state's `OnBeforeEnter`. StateNet then sets the destination as `CurrentState`, invokes the transition callback, then the source state's `OnExit`, and finally the destination state's `OnEnter`. The callback information describes that transition. No lifecycle handlers run merely because a machine is created with an initial state.
 
-If no transition is selected, or if the selected transition targets the current state, none of these callbacks are invoked. Any-state transitions also invoke the actual source and destination states' lifecycle handlers. As StateNet adds lifecycle hooks, they will be documented in this section.
+If no transition is selected, or if the selected transition targets the current state, `OnTransitionRejected` runs; transition-completed and state lifecycle handlers do not. Any-state transitions also invoke the actual source and destination states' lifecycle handlers. As StateNet adds lifecycle hooks, they will be documented in this section.

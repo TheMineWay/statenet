@@ -152,6 +152,54 @@ namespace StateNet
             return this;
         }
 
+        public StateMachine<S, A, C> OnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnExit(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnBeforeEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> OnBeforeExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].OnBeforeExit(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnExit(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnBeforeEnter(callback);
+            return this;
+        }
+
+        public StateMachine<S, A, C> RemoveOnBeforeExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
+        {
+            states[stateName].RemoveOnBeforeExit(callback);
+            return this;
+        }
+
         // Info API
 
         public S[] GetStates() => [.. states.Keys];
