@@ -3,14 +3,17 @@ using StateNet.States;
 
 namespace StateNet
 {
+    /// <summary>Runs transitions between states and exposes machine-wide lifecycle events.</summary>
     public class StateMachine<S, A, C> where S : notnull, IComparable where A : notnull, IComparable
     {
         #region Factory
+        /// <summary>Creates a machine with its initial state and context.</summary>
         internal StateMachine(S initialState, C? initialContext) {
             CurrentState = initialState;
             Context = initialContext;
         }
 
+        /// <summary>Builds a reusable factory that configures a machine before it is initialized.</summary>
         public static Func<StateMachine<S, A, C>> Factory(Action<MutableStateMachine<S, A, C>> builder, S initialState, C? initialContext = default) => () =>
         {
             var machine = new MutableStateMachine<S, A, C>(initialState, initialContext);
@@ -29,6 +32,7 @@ namespace StateNet
         private readonly CallbackList<StateMachine<S, A, C>> InitializedEvent = new();
         private bool isInitialized;
 
+        /// <summary>Marks construction complete and notifies registered initialization callbacks.</summary>
         internal void InvokeOnInitialized()
         {
             isInitialized = true;
@@ -39,6 +43,7 @@ namespace StateNet
 
         #region API
 
+        /// <summary>Attempts the first eligible transition for an action and reports rejected attempts.</summary>
         public void Trigger(A action)
         {
             states.TryGetValue(CurrentState, out var oldState);
@@ -98,6 +103,7 @@ namespace StateNet
             TransitionCompletedEvent.Invoke(transitionInfo);
         }
 
+        /// <summary>Replaces the context and notifies listeners only when its value changes.</summary>
         public void SetContext(C context) {
             var previousContext = Context;
             if (EqualityComparer<C?>.Default.Equals(previousContext, context)) return;
@@ -111,11 +117,13 @@ namespace StateNet
             });
         }
 
+        /// <summary>Sets the current state directly without running transition or lifecycle callbacks.</summary>
         public void SetState(S state)
         {
             CurrentState = state;
         }
 
+        /// <summary>Updates the context from its current value and returns the resulting value.</summary>
         public C MutateContext(Func<C, C> mutateFn)
         {
             SetContext(mutateFn(Context!));
@@ -123,48 +131,56 @@ namespace StateNet
         }
 
         // From any state
+        /// <summary>Gets the shared state used to register transitions available from any state.</summary>
         public AnonymousState<S, A, C> AnyState() => anyState;
 
         #endregion
 
         #region Events API
 
+        /// <summary>Registers a callback for transitions that complete successfully.</summary>
         public StateMachine<S, A, C> OnTransitionCompleted(Transition<S, A, C>.OnTransitionEvent callback)
         {
             TransitionCompletedEvent.Add(callback, callback.Invoke);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback for transitions that complete successfully.</summary>
         public StateMachine<S, A, C> OnTransitionCompleted(Func<TransitionInfo<S, A, C>, Task> callback)
         {
             TransitionCompletedEvent.Add(callback);
             return this;
         }
 
+        /// <summary>Registers a callback for actions that do not produce a transition.</summary>
         public StateMachine<S, A, C> OnTransitionRejected(Action<TransitionRejectionInfo<S, A, C>> callback)
         {
             TransitionRejectedEvent.Add(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback for actions that do not produce a transition.</summary>
         public StateMachine<S, A, C> OnTransitionRejected(Func<TransitionRejectionInfo<S, A, C>, Task> callback)
         {
             TransitionRejectedEvent.Add(callback);
             return this;
         }
 
+        /// <summary>Registers a callback for context changes.</summary>
         public StateMachine<S, A, C> OnContextChanged(Action<ContextChangedInfo<S, A, C>> callback)
         {
             ContextChangedEvent.Add(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback for context changes.</summary>
         public StateMachine<S, A, C> OnContextChanged(Func<ContextChangedInfo<S, A, C>, Task> callback)
         {
             ContextChangedEvent.Add(callback);
             return this;
         }
 
+        /// <summary>Registers a callback for machine initialization, or invokes it immediately if already initialized.</summary>
         public StateMachine<S, A, C> OnInitialized(Action<StateMachine<S, A, C>> callback)
         {
             if (isInitialized)
@@ -174,6 +190,7 @@ namespace StateNet
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback for machine initialization, or invokes it immediately if already initialized.</summary>
         public StateMachine<S, A, C> OnInitialized(Func<StateMachine<S, A, C>, Task> callback)
         {
             if (isInitialized)
@@ -183,96 +200,112 @@ namespace StateNet
             return this;
         }
 
+        /// <summary>Registers a callback that runs after entering the named state.</summary>
         public StateMachine<S, A, C> OnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].OnEnter(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback that runs after entering the named state.</summary>
         public StateMachine<S, A, C> OnEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnEnter(callback);
             return this;
         }
 
+        /// <summary>Registers a callback that runs after leaving the named state.</summary>
         public StateMachine<S, A, C> OnExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].OnExit(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback that runs after leaving the named state.</summary>
         public StateMachine<S, A, C> OnExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnExit(callback);
             return this;
         }
 
+        /// <summary>Registers a callback that runs immediately before entering the named state.</summary>
         public StateMachine<S, A, C> OnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].OnBeforeEnter(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback that runs immediately before entering the named state.</summary>
         public StateMachine<S, A, C> OnBeforeEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnBeforeEnter(callback);
             return this;
         }
 
+        /// <summary>Registers a callback that runs immediately before leaving the named state.</summary>
         public StateMachine<S, A, C> OnBeforeExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].OnBeforeExit(callback);
             return this;
         }
 
+        /// <summary>Registers an asynchronous callback that runs immediately before leaving the named state.</summary>
         public StateMachine<S, A, C> OnBeforeExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].OnBeforeExit(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered callback that runs after entering the named state.</summary>
         public StateMachine<S, A, C> RemoveOnEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].RemoveOnEnter(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered asynchronous callback that runs after entering the named state.</summary>
         public StateMachine<S, A, C> RemoveOnEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnEnter(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered callback that runs after leaving the named state.</summary>
         public StateMachine<S, A, C> RemoveOnExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].RemoveOnExit(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered asynchronous callback that runs after leaving the named state.</summary>
         public StateMachine<S, A, C> RemoveOnExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnExit(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered callback that runs before entering the named state.</summary>
         public StateMachine<S, A, C> RemoveOnBeforeEnter(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].RemoveOnBeforeEnter(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered asynchronous callback that runs before entering the named state.</summary>
         public StateMachine<S, A, C> RemoveOnBeforeEnter(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnBeforeEnter(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered callback that runs before leaving the named state.</summary>
         public StateMachine<S, A, C> RemoveOnBeforeExit(S stateName, AnonymousState<S, A, C>.OnStateEvent callback)
         {
             states[stateName].RemoveOnBeforeExit(callback);
             return this;
         }
 
+        /// <summary>Removes a previously registered asynchronous callback that runs before leaving the named state.</summary>
         public StateMachine<S, A, C> RemoveOnBeforeExit(S stateName, Func<TransitionInfo<S, A, C>, Task> callback)
         {
             states[stateName].RemoveOnBeforeExit(callback);
@@ -283,13 +316,18 @@ namespace StateNet
 
         #region Info API
 
+        /// <summary>Returns the identifiers of states currently registered with the machine.</summary>
         public S[] GetStates() => [.. states.Keys];
 
+        /// <summary>Gets the state the machine currently occupies.</summary>
         public S CurrentState { get; protected set; }
+        /// <summary>Stores the registered states used to resolve transition destinations.</summary>
         readonly protected Dictionary<S, State<S, A, C>> states = [];
 
+        /// <summary>Gets the context currently associated with the machine.</summary>
         public C? Context { get; protected set; }
 
+        /// <summary>Stores transitions and callbacks that apply from every state.</summary>
         protected readonly AnonymousState<S, A, C> anyState = new();
 
         #endregion
