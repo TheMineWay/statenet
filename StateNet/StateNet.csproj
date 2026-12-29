@@ -9,6 +9,7 @@
     
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     
     <!-- Enable NuGet package generation -->
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
