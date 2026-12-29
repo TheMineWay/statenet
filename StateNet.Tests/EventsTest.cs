@@ -30,6 +30,10 @@ namespace StateNet.Tests
                 var initial = builder.AddState("initial");
                 var next = builder.AddState("next");
 
+                initial.OnBeforeExit((_) => events.Add("before-exit-1"))
+                    .OnBeforeExit((_) => events.Add("before-exit-2"));
+                next.OnBeforeEnter((_) => events.Add("before-enter-1"))
+                    .OnBeforeEnter((_) => events.Add("before-enter-2"));
                 initial.OnExit((_) => events.Add("exit-1"))
                     .OnExit((_) => events.Add("exit-2"));
                 next.OnEnter((_) => events.Add("enter-1"))
@@ -39,7 +43,14 @@ namespace StateNet.Tests
 
             machine.Trigger("advance");
 
-            Assert.Equal(["exit-1", "exit-2", "enter-1", "enter-2"], events);
+            Assert.Equal(
+                [
+                    "before-exit-1", "before-exit-2",
+                    "before-enter-1", "before-enter-2",
+                    "exit-1", "exit-2",
+                    "enter-1", "enter-2",
+                ],
+                events);
         }
 
         [Fact]
@@ -143,11 +154,21 @@ namespace StateNet.Tests
         public void AnyStateTransitionCallbackRunsFromAnyDefinedState()
         {
             var callbackCount = 0;
+            var events = new List<string>();
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
-                builder.AddState("initial");
-                builder.AddState("first");
+                var initial = builder.AddState("initial");
+                var first = builder.AddState("first");
                 builder.AddState("reset");
+
+                initial.OnBeforeExit((_) => events.Add("initial-before-exit"))
+                    .OnExit((_) => events.Add("initial-exit"))
+                    .OnBeforeEnter((_) => events.Add("initial-before-enter"))
+                    .OnEnter((_) => events.Add("initial-enter"));
+                first.OnBeforeExit((_) => events.Add("first-before-exit"))
+                    .OnExit((_) => events.Add("first-exit"))
+                    .OnBeforeEnter((_) => events.Add("first-before-enter"))
+                    .OnEnter((_) => events.Add("first-enter"));
 
                 builder.AnyState().AddTransition("go", "first");
                 builder.AnyState().AddTransition("reset", new Transition<string, string, int>("initial", (_) => callbackCount++));
@@ -158,30 +179,45 @@ namespace StateNet.Tests
 
             Assert.Equal(1, callbackCount);
             Assert.Equal("initial", machine.CurrentState);
+            Assert.Equal(
+                [
+                    "initial-before-exit", "first-before-enter", "initial-exit", "first-enter",
+                    "first-before-exit", "initial-before-enter", "first-exit", "initial-enter",
+                ],
+                events);
         }
 
         [Fact]
         public void BranchedTransitionInvokesOnlySelectedBranchCallback()
         {
             var selected = "green";
-            var invocations = new List<string>();
+            var events = new List<string>();
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
                 var initial = builder.AddState("initial");
-                builder.AddState("green");
-                builder.AddState("red");
+                var green = builder.AddState("green");
+                var red = builder.AddState("red");
+
+                initial.OnBeforeExit((_) => events.Add("before-exit"))
+                    .OnExit((_) => events.Add("exit"));
+                green.OnBeforeEnter((_) => events.Add("green-before-enter"))
+                    .OnEnter((_) => events.Add("green-enter"));
+                red.OnBeforeEnter((_) => events.Add("red-before-enter"))
+                    .OnEnter((_) => events.Add("red-enter"));
 
                 var branches = new Dictionary<string, Transition<string, string, int>>
                 {
-                    ["green"] = new("green", (_) => invocations.Add("green")),
-                    ["red"] = new("red", (_) => invocations.Add("red")),
+                    ["green"] = new("green", (_) => events.Add("green-transition")),
+                    ["red"] = new("red", (_) => events.Add("red-transition")),
                 };
                 initial.AddBranchedTransition("change", () => selected, branches);
             }, "initial")();
 
             machine.Trigger("change");
 
-            Assert.Equal(["green"], invocations);
+            Assert.Equal(
+                ["before-exit", "green-before-enter", "green-transition", "exit", "green-enter"],
+                events);
             Assert.Equal("green", machine.CurrentState);
         }
 
@@ -194,7 +230,7 @@ namespace StateNet.Tests
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
                 var initial = builder.AddState("initial");
-                builder.AddState("next");
+                var next = builder.AddState("next");
                 initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => callbackCount++))
                     .When((info) =>
                     {
@@ -205,6 +241,10 @@ namespace StateNet.Tests
                         Assert.Same(expectedMachine, info.Machine);
                         return false;
                     });
+                initial.OnBeforeExit((_) => callbackCount++);
+                next.OnBeforeEnter((_) => callbackCount++);
+                initial.OnExit((_) => callbackCount++);
+                next.OnEnter((_) => callbackCount++);
             }, "initial")();
 
             expectedMachine = machine;
@@ -222,11 +262,13 @@ namespace StateNet.Tests
             var machine = StateMachine<string, string, int>.Factory((builder) =>
             {
                 var initial = builder.AddState("initial");
-                builder.AddState("next");
+                var next = builder.AddState("next");
                 initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => callbackCount++))
                     .When((_) => true);
+                initial.OnBeforeExit((_) => callbackCount++);
+                next.OnBeforeEnter((_) => callbackCount++);
                 initial.OnExit((_) => callbackCount++);
-                builder.AddState("next").OnEnter((_) => callbackCount++);
+                next.OnEnter((_) => callbackCount++);
                 initial.RemoveTransitions("advance");
             }, "initial")();
 
@@ -244,6 +286,8 @@ namespace StateNet.Tests
             {
                 var initial = builder.AddState("initial");
                 initial.AddTransition("loop", new Transition<string, string, int>("initial", (_) => callbackCount++));
+                initial.OnBeforeExit((_) => callbackCount++);
+                initial.OnBeforeEnter((_) => callbackCount++);
                 initial.OnExit((_) => callbackCount++);
                 initial.OnEnter((_) => callbackCount++);
             }, "initial")();
@@ -263,6 +307,8 @@ namespace StateNet.Tests
                 var initial = builder.AddState("initial");
                 var next = builder.AddState("next");
                 initial.AddTransition("advance", new Transition<string, string, int>("next", (_) => callbackCount++));
+                initial.OnBeforeExit((_) => callbackCount++);
+                next.OnBeforeEnter((_) => callbackCount++);
                 initial.OnExit((_) => callbackCount++);
                 next.OnEnter((_) => callbackCount++);
             }, "initial")();
