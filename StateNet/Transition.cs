@@ -7,41 +7,28 @@ namespace StateNet {
         public delegate void OnTransitionEvent(TransitionInfo<S, A, C> transitionInfo);
 
         public readonly S targetState;
-
-        #region Initialization
+        private readonly CallbackList<TransitionInfo<S, A, C>> onTransition = new();
 
         public Transition(S targetState, OnTransitionEvent? onTransition = null) {
             this.targetState = targetState;
-            Init(onTransition);
+            if (onTransition != null)
+                this.onTransition.Add(onTransition, onTransition.Invoke);
+        }
+
+        public Transition(S targetState, Func<TransitionInfo<S, A, C>, Task> onTransition) : this(targetState)
+        {
+            this.onTransition.Add(onTransition);
         }
 
         public Transition(State<S, A, C> targetState, OnTransitionEvent? onTransition = null)
-        {
-            this.targetState = targetState.name;
-            Init(onTransition);
-        }
+            : this(targetState.name, onTransition) { }
 
-        private void Init(OnTransitionEvent? onTransition = null) {
-            // Register default events
-            if (onTransition != null) this.onTransition += onTransition;
-        }
-
-        #endregion
-
-        #region Events
-
-        private OnTransitionEvent? onTransition;
-        private void InvokeOnTransition(TransitionInfo<S,A,C> transitionInfo) => onTransition?.Invoke(transitionInfo);
-
-        #endregion
+        public Transition(State<S, A, C> targetState, Func<TransitionInfo<S, A, C>, Task> onTransition)
+            : this(targetState.name, onTransition) { }
 
         #region API
 
-        internal void Transitate(TransitionInfo<S, A, C> transitionInfo)
-        {
-            InvokeOnTransition(transitionInfo);
-        }
-
+        internal void Transitate(TransitionInfo<S, A, C> transitionInfo) => onTransition.Invoke(transitionInfo);
 
         // Conditionals
 

@@ -33,6 +33,17 @@ var machineBlueprint =
     }, LightState.Red, initialContext: 0);
 ```
 
+Event callbacks can be synchronous or asynchronous. Register both kinds using the same method names; asynchronous handlers use `Task`-returning lambdas:
+
+```csharp
+green.OnEnter(async info =>
+{
+    await SaveEntryAsync(info.ToState);
+});
+```
+
+Synchronous handlers run inline. Asynchronous handlers start inline but are not awaited, so `Factory`, `Trigger`, and other machine operations remain synchronous. Async work may still be running when later handlers or transitions run; coordinate shared state accordingly. Callback exceptions are caught and written to `System.Diagnostics.Trace`, and do not interrupt transitions or later callbacks. Use `Task`-returning handlers rather than `async void` so failures can be observed.
+
 ## State lifecycle events
 
 Register state handlers on the `State` returned by `AddState`:
@@ -55,7 +66,7 @@ The same applies to the other lifecycle hooks. All handlers receive the same tra
 
 Register machine-level handlers on the builder passed to `Factory`, or on a machine instance:
 
-- `OnTransitionCompleted(handler)` runs after the transition callback and all source/destination state lifecycle handlers complete successfully. It receives the same `TransitionInfo` as those handlers.
+- `OnTransitionCompleted(handler)` runs after the transition callback and all source/destination state lifecycle handlers have been invoked. It receives the same `TransitionInfo` as those handlers.
 - `OnTransitionRejected(handler)` runs when an action has no eligible transition, all candidate conditions fail, or the selected transition targets the current state. Its `TransitionRejectionInfo` includes `CurrentState`, `Action`, `Machine`, and a `Reason` (`NoTransitionForAction`, `ConditionsNotMet`, or `TargetIsCurrentState`).
 - `OnContextChanged(handler)` runs after `SetContext` or `MutateContext` changes the context. Its `ContextChangedInfo` includes `PreviousContext`, `CurrentContext`, and `Machine`. Updates whose old and new values compare equal using the default equality comparer do not raise this event.
 - `OnInitialized(handler)` runs after the factory builder finishes configuring a machine. Register it in the builder to observe initialization; registering it on an already-created machine invokes it immediately.

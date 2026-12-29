@@ -137,7 +137,7 @@ namespace StateNet.Tests
         }
 
         [Fact]
-        public void TransitionCompletedIsNotRaisedIfAnEarlierCallbackThrows()
+        public void TransitionCompletedRunsAfterAnEarlierCallbackThrows()
         {
             var completedCount = 0;
             var machine = StateMachine<string, string, int>.Factory((builder) =>
@@ -148,9 +148,9 @@ namespace StateNet.Tests
                 builder.OnTransitionCompleted((_) => completedCount++);
             }, "initial")();
 
-            Assert.Throws<InvalidOperationException>(() => machine.Trigger("advance"));
+            machine.Trigger("advance");
 
-            Assert.Equal(0, completedCount);
+            Assert.Equal(1, completedCount);
             Assert.Equal("next", machine.CurrentState);
         }
 
@@ -299,6 +299,63 @@ namespace StateNet.Tests
             Assert.Throws<InvalidOperationException>(() => blueprint());
 
             Assert.False(initialized);
+        }
+
+        [Fact]
+        public async Task AsyncMachineCallbacksAreStartedWithoutBlockingFactoryOrOperations()
+        {
+            var releaseCallbacks = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var transition = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var rejected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var contextChanged = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var machine = StateMachine<string, string, int>.Factory(builder =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                initial.AddTransition("advance", new Transition<string, string, int>("next", async _ =>
+                {
+                    transition.SetResult();
+                    await releaseCallbacks.Task;
+                }));
+                builder.OnInitialized(async _ =>
+                {
+                    initialized.SetResult();
+                    await releaseCallbacks.Task;
+                });
+                builder.OnTransitionCompleted(async _ =>
+                {
+                    completed.SetResult();
+                    await releaseCallbacks.Task;
+                });
+                builder.OnTransitionRejected(async _ =>
+                {
+                    rejected.SetResult();
+                    await releaseCallbacks.Task;
+                });
+                builder.OnContextChanged(async _ =>
+                {
+                    contextChanged.SetResult();
+                    await releaseCallbacks.Task;
+                });
+            }, "initial")();
+
+            Assert.True(initialized.Task.IsCompleted);
+            machine.Trigger("advance");
+            machine.Trigger("missing");
+            machine.SetContext(1);
+
+            await Task.WhenAll(
+                transition.Task,
+                completed.Task,
+                rejected.Task,
+                contextChanged.Task).WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.Equal("next", machine.CurrentState);
+            Assert.Equal(1, machine.Context);
+            releaseCallbacks.SetResult();
         }
 
         [Fact]

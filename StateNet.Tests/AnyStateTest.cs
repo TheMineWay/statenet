@@ -115,6 +115,68 @@
             }
         }
 
+        [Fact]
+        public async Task AsyncEventDoesNotBlockSynchronousTransition()
+        {
+            var callbackStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var allowCallbackToFinish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var callbackFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var machine = StateMachine<string, string, string>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                initial.AddTransition("advance", next);
+                next.OnEnter(async _ =>
+                {
+                    callbackStarted.SetResult();
+                    await allowCallbackToFinish.Task;
+                    callbackFinished.SetResult();
+                });
+            }, "initial")();
+
+            machine.Trigger("advance");
+
+            Assert.Equal("next", machine.CurrentState);
+            await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(callbackFinished.Task.IsCompleted);
+
+            allowCallbackToFinish.SetResult();
+            await callbackFinished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        [Fact]
+        public async Task AsyncEventFailureDoesNotSkipLaterEventsOrTransition()
+        {
+            var failedHandlerFinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var laterEventCount = 0;
+            var machine = StateMachine<string, string, string>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                initial.AddTransition("advance", next);
+                next.OnEnter(async _ =>
+                {
+                    await Task.Yield();
+                    try
+                    {
+                        throw new InvalidOperationException("async event failed");
+                    }
+                    finally
+                    {
+                        failedHandlerFinished.SetResult();
+                    }
+                });
+                next.OnEnter((_) => laterEventCount++);
+                builder.OnTransitionCompleted((_) => laterEventCount++);
+            }, "initial")();
+
+            machine.Trigger("advance");
+            await failedHandlerFinished.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            Assert.Equal("next", machine.CurrentState);
+            Assert.Equal(2, laterEventCount);
+        }
+
         #region Utils
 
         private (Func<StateMachine<string, string, string>>, string[]) GetBasicMachine()
