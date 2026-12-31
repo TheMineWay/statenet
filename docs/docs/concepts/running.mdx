@@ -30,6 +30,14 @@ Console.WriteLine(machine.CurrentState); // Green
 
 Every invocation of `machineBlueprint()` creates a separate machine with its own current state and context.
 
+An action trigger can also carry optional context:
+
+```csharp
+machine.Trigger(LightAction.Change, new { Reason = "Manual" });
+```
+
+Use `Trigger(action, triggerContext)` when conditions or callbacks need invocation-specific data. The value is exposed as `TransitionInfo.TriggerContext` or `TransitionRejectionInfo.TriggerContext` for that trigger and does not persist between calls.
+
 ## Inspect and set the current state
 
 - `CurrentState` reads the current state identifier.

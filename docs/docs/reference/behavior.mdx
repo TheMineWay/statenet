@@ -24,6 +24,8 @@ If no transition qualifies, nothing changes and `OnTransitionRejected` runs with
 
 The transition callback, state event handlers, and `OnTransitionCompleted` handlers for a successful transition receive the same `FromState`, `ToState`, `Via`, and machine reference. Multiple handlers registered for the same event type run in registration order.
 
+When `Trigger(action, triggerContext)` is used, conditions and every callback for that attempt receive the same `TriggerContext` value. `Trigger(action)` supplies `null`. Rejected transitions expose the same value through `TransitionRejectionInfo.TriggerContext`.
+
 ## Is the initial state's `OnEnter` called at creation?
 
 No. Creating a machine sets its initial `CurrentState` and context; it does not count as a transition. Lifecycle callbacks run only as part of a successful transition.
