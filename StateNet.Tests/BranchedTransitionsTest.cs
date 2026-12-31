@@ -46,5 +46,32 @@
             machine.Trigger("next");
             Assert.Equal("s1b", machine.CurrentState);
         }
+
+        [Fact]
+        public void BranchEvaluatorRunsOnceWhenLaterBranchMatches()
+        {
+            var evaluationCount = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var first = builder.AddState("first");
+                var second = builder.AddState("second");
+
+                initial.AddBranchedTransition("choose", () =>
+                {
+                    evaluationCount++;
+                    return 1;
+                }, new Dictionary<int, Transition<string, string, int>>
+                {
+                    { 0, new(first) },
+                    { 1, new(second) }
+                });
+            }, "initial")();
+
+            machine.Trigger("choose");
+
+            Assert.Equal("second", machine.CurrentState);
+            Assert.Equal(1, evaluationCount);
+        }
     }
 }
