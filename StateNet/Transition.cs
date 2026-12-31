@@ -40,20 +40,27 @@ namespace StateNet {
 
         // Conditionals
 
-        private readonly List<Func<TransitionInfo<S, A, C>, bool>> conditions = [];
+        private readonly List<Func<TransitionInfo<S, A, C>, TransitionEvaluationCache, bool>> conditions = [];
         /// <summary>Adds a condition that must pass before this transition can be selected.</summary>
         public Transition<S, A, C> When(Func<TransitionInfo<S, A, C>, bool> conditionFn)
+        {
+            conditions.Add((transitionInfo, _) => conditionFn(transitionInfo));
+            return this;
+        }
+
+        /// <summary>Adds an internal condition that can share values during one transition selection.</summary>
+        internal Transition<S, A, C> When(Func<TransitionInfo<S, A, C>, TransitionEvaluationCache, bool> conditionFn)
         {
             conditions.Add(conditionFn);
             return this;
         }
 
         /// <summary>Checks whether every registered condition accepts the transition.</summary>
-        internal bool Evaluate(TransitionInfo<S, A, C> transitionInfo)
+        internal bool Evaluate(TransitionInfo<S, A, C> transitionInfo, TransitionEvaluationCache evaluationCache)
         {
             foreach (var condition in conditions)
             {
-                if (!condition(transitionInfo)) return false;
+                if (!condition(transitionInfo, evaluationCache)) return false;
             }
             return true;
         }
@@ -62,5 +69,21 @@ namespace StateNet {
         public bool IsConditional() => conditions.Count > 0;
 
         #endregion
+    }
+
+    /// <summary>Caches branch selector results for the duration of one transition selection.</summary>
+    internal sealed class TransitionEvaluationCache
+    {
+        private readonly Dictionary<object, object?> values = [];
+
+        /// <summary>Evaluates a selector once per key and returns its result for subsequent lookups.</summary>
+        public V GetOrEvaluate<V>(object key, Func<V> evaluate)
+        {
+            if (values.TryGetValue(key, out var value)) return (V)value!;
+
+            var result = evaluate();
+            values.Add(key, result);
+            return result;
+        }
     }
 }

@@ -204,13 +204,14 @@ namespace StateNet.States
         /// <summary>Registers mutually selected transitions for an action using the evaluated value as the branch key.</summary>
         public Transition<S, A, C>[] AddBranchedTransition<V>(A action, Func<V> eval, Dictionary<V, Transition<S, A, C>> stateMap) where V : IComparable {
             var transitions = new List<Transition<S, A, C>>();
+            var branchGroup = new object();
 
             foreach (var (k, v) in stateMap) {
                 if (v == null) continue;
 
-                v.When((_) =>
+                v.When((_, evaluationCache) =>
                 {
-                    var res = eval();
+                    var res = evaluationCache.GetOrEvaluate(branchGroup, eval);
                     return res.CompareTo(k) == 0;
                 });
 
@@ -255,6 +256,7 @@ namespace StateNet.States
         internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action, out bool hasCandidates)
         {
             var candidates = GetSortedActionTransitionsList(machine, action);
+            var evaluationCache = new TransitionEvaluationCache();
             hasCandidates = candidates.Count > 0;
 
             foreach (var transition in candidates)
@@ -268,7 +270,7 @@ namespace StateNet.States
                     ToState = transition.targetState,
                     FromState = machine.CurrentState,
                 };
-                if (transition.Evaluate(transitionInfo)) return transition;
+                if (transition.Evaluate(transitionInfo, evaluationCache)) return transition;
             }
 
             return null;
