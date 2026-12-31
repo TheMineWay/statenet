@@ -12,22 +12,29 @@ This page collects the details that are useful when checking a machine's behavio
 
 For the current state and requested action, StateNet checks any-state transitions first, then transitions on the current state. Within each group, conditional transitions are checked before unconditional transitions. The first unconditional transition or transition whose conditions all return `true` is selected.
 
-If no transition qualifies, nothing changes and no callbacks run. If the selected destination equals the current state, the state change and callbacks are skipped. Otherwise the transition proceeds in this order:
+If no transition qualifies, nothing changes and `OnTransitionRejected` runs with either `NoTransitionForAction` or `ConditionsNotMet`. If the selected destination equals the current state, the state change is skipped and `OnTransitionRejected` runs with `TargetIsCurrentState`. Otherwise the transition proceeds in this order:
 
-1. `CurrentState` is changed to the destination.
-2. The selected transition's callback runs, if one was provided to its constructor.
-3. The source state's `OnExit` callbacks run.
-4. The destination state's `OnEnter` callbacks run.
+1. The source state's `OnBeforeExit` callbacks run.
+2. The destination state's `OnBeforeEnter` callbacks run.
+3. `CurrentState` is changed to the destination.
+4. The selected transition's callback runs, if one was provided to its constructor.
+5. The source state's `OnExit` callbacks run.
+6. The destination state's `OnEnter` callbacks run.
+7. Machine-level `OnTransitionCompleted` callbacks run.
 
-All callbacks for a successful transition receive the same `FromState`, `ToState`, `Via`, and machine reference.
+The transition callback, state event handlers, and `OnTransitionCompleted` handlers for a successful transition receive the same `FromState`, `ToState`, `Via`, and machine reference. Multiple handlers registered for the same event type run in registration order.
+
+When `Trigger(action, triggerContext)` is used, conditions and every callback for that attempt receive the same `TriggerContext` value. `Trigger(action)` supplies `null`. Rejected transitions expose the same value through `TransitionRejectionInfo.TriggerContext`.
 
 ## Is the initial state's `OnEnter` called at creation?
 
-No. Creating a machine sets its initial `CurrentState` and context; it does not count as a transition. `OnEnter` runs when a successful transition enters a state.
+No. Creating a machine sets its initial `CurrentState` and context; it does not count as a transition. Lifecycle callbacks run only as part of a successful transition.
 
 ## What does `SetState` do?
 
 `SetState` directly changes `CurrentState`. It does not evaluate transitions or invoke transition and state callbacks. Use `Trigger` for ordinary state-machine flow.
+
+`OnContextChanged` runs after `SetContext` or `MutateContext` changes the context, but not when the old and new values compare equal. `OnInitialized` runs after the factory builder has completed.
 
 ## Can I remove states or transitions?
 

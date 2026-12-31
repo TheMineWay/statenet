@@ -26,7 +26,7 @@ var machineBlueprint =
     }, LightState.Red, initialContext: 0);
 ```
 
-The second argument to `AddTransition` can be the destination state object, as above, or its identifier:
+The factory builder is synchronous: it finishes configuring the machine before `Factory` returns it. Event handlers registered during the build can be synchronous or return a `Task`. The second argument to `AddTransition` can be the destination state object, as above, or its identifier:
 
 ```csharp
 red.AddTransition(LightAction.Change, LightState.Green);

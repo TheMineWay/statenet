@@ -2,67 +2,88 @@
 using StateNet.States;
 
 namespace StateNet {
+    /// <summary>Describes a possible move to another state and the conditions for taking it.</summary>
     public class Transition<S, A, C> where S : notnull, IComparable where A : notnull, IComparable
     {
+        /// <summary>Handles a transition after it has been selected.</summary>
         public delegate void OnTransitionEvent(TransitionInfo<S, A, C> transitionInfo);
 
+        /// <summary>Gets the identifier of the destination state.</summary>
         public readonly S targetState;
+        private readonly CallbackList<TransitionInfo<S, A, C>> onTransition = new();
 
-        #region Initialization
-
+        /// <summary>Creates a transition to a state identifier with an optional completion callback.</summary>
         public Transition(S targetState, OnTransitionEvent? onTransition = null) {
             this.targetState = targetState;
-            Init(onTransition);
+            if (onTransition != null)
+                this.onTransition.Add(onTransition, onTransition.Invoke);
         }
 
-        public Transition(State<S, A, C> targetState, OnTransitionEvent? onTransition = null)
+        /// <summary>Creates a transition to a state identifier with an asynchronous completion callback.</summary>
+        public Transition(S targetState, Func<TransitionInfo<S, A, C>, Task> onTransition) : this(targetState)
         {
-            this.targetState = targetState.name;
-            Init(onTransition);
+            this.onTransition.Add(onTransition);
         }
 
-        private void Init(OnTransitionEvent? onTransition = null) {
-            // Register default events
-            if (onTransition != null) this.onTransition += onTransition;
-        }
+        /// <summary>Creates a transition to a state with an optional completion callback.</summary>
+        public Transition(State<S, A, C> targetState, OnTransitionEvent? onTransition = null)
+            : this(targetState.name, onTransition) { }
 
-        #endregion
-
-        #region Events
-
-        private OnTransitionEvent? onTransition;
-        private void InvokeOnTransition(TransitionInfo<S,A,C> transitionInfo) => onTransition?.Invoke(transitionInfo);
-
-        #endregion
+        /// <summary>Creates a transition to a state with an asynchronous completion callback.</summary>
+        public Transition(State<S, A, C> targetState, Func<TransitionInfo<S, A, C>, Task> onTransition)
+            : this(targetState.name, onTransition) { }
 
         #region API
 
-        internal void Transitate(TransitionInfo<S, A, C> transitionInfo)
-        {
-            InvokeOnTransition(transitionInfo);
-        }
-
+        /// <summary>Runs callbacks attached to the selected transition.</summary>
+        internal void Transitate(TransitionInfo<S, A, C> transitionInfo) => onTransition.Invoke(transitionInfo);
 
         // Conditionals
 
-        private readonly List<Func<TransitionInfo<S, A, C>, bool>> conditions = [];
+        private readonly List<Func<TransitionInfo<S, A, C>, TransitionEvaluationCache, bool>> conditions = [];
+        /// <summary>Adds a condition that must pass before this transition can be selected.</summary>
         public Transition<S, A, C> When(Func<TransitionInfo<S, A, C>, bool> conditionFn)
+        {
+            conditions.Add((transitionInfo, _) => conditionFn(transitionInfo));
+            return this;
+        }
+
+        /// <summary>Adds an internal condition that can share values during one transition selection.</summary>
+        internal Transition<S, A, C> When(Func<TransitionInfo<S, A, C>, TransitionEvaluationCache, bool> conditionFn)
         {
             conditions.Add(conditionFn);
             return this;
         }
 
-        internal bool Evaluate(TransitionInfo<S, A, C> transitionInfo)
+        /// <summary>Checks whether every registered condition accepts the transition.</summary>
+        internal bool Evaluate(TransitionInfo<S, A, C> transitionInfo, TransitionEvaluationCache evaluationCache)
         {
             foreach (var condition in conditions)
             {
-                if (!condition(transitionInfo)) return false;
+                if (!condition(transitionInfo, evaluationCache)) return false;
             }
             return true;
         }
 
+        /// <summary>Indicates whether this transition has any selection conditions.</summary>
         public bool IsConditional() => conditions.Count > 0;
 
         #endregion
+    }
+
+    /// <summary>Caches branch selector results for the duration of one transition selection.</summary>
+    internal sealed class TransitionEvaluationCache
+    {
+        private readonly Dictionary<object, object?> values = [];
+
+        /// <summary>Evaluates a selector once per key and returns its result for subsequent lookups.</summary>
+        public V GetOrEvaluate<V>(object key, Func<V> evaluate)
+        {
+            if (values.TryGetValue(key, out var value)) return (V)value!;
+
+            var result = evaluate();
+            values.Add(key, result);
+            return result;
+        }
     }
 }

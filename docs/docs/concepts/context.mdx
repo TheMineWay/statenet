@@ -36,6 +36,6 @@ machine.SetContext(5);
 machine.MutateContext(count => count + 1);
 ```
 
-`MutateContext` accepts a function from the current context to a replacement context and returns the resulting value. For mutable context objects, the function can also change the object and return it.
+`MutateContext` accepts a synchronous function from the current context to a replacement context and returns the resulting value. For mutable context objects, the function can also change the object and return it. Synchronous context-change handlers run inline; asynchronous handlers are started but do not delay the context update or subsequent machine operations.
 
 Conditions and event handlers receive `TransitionInfo`, whose `Machine` property provides access to the current machine and its context.

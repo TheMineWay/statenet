@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - 'release/*'
 
 jobs:
   build:
@@ -38,6 +39,7 @@ jobs:
           path: docs/build
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     name: 🚀 Deploy to GitHub Pages
     needs: build
 

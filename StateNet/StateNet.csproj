@@ -9,12 +9,13 @@
     
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     
     <!-- Enable NuGet package generation -->
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TheMineWay.StateNet</PackageId>
     <Title>$(AssemblyName)</Title>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <PackageProjectUrl>https://themineway.github.io/statenet/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/TheMineWay/statenet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

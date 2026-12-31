@@ -30,16 +30,24 @@ Console.WriteLine(machine.CurrentState); // Green
 
 Every invocation of `machineBlueprint()` creates a separate machine with its own current state and context.
 
+An action trigger can also carry optional context:
+
+```csharp
+machine.Trigger(LightAction.Change, new { Reason = "Manual" });
+```
+
+Use `Trigger(action, triggerContext)` when conditions or callbacks need invocation-specific data. The value is exposed as `TransitionInfo.TriggerContext` or `TransitionRejectionInfo.TriggerContext` for that trigger and does not persist between calls.
+
 ## Inspect and set the current state
 
 - `CurrentState` reads the current state identifier.
 - `GetStates()` returns the identifiers of states currently defined in the machine.
-- `SetState(state)` directly changes the current identifier without running a transition or state events.
+- `SetState(state)` directly changes the current identifier without running a transition or state lifecycle events.
 
-Use `Trigger` for normal workflow changes. `SetState` is an explicit override and does not execute transition callbacks, `OnExit`, or `OnEnter`.
+Use `Trigger` for normal workflow changes. `SetState` is an explicit override and does not execute transition callbacks or state lifecycle events such as `OnBeforeExit`, `OnBeforeEnter`, `OnExit`, and `OnEnter`.
 
 ## When an action is triggered
 
-StateNet checks transitions for the current state and action. If no transition is eligible, the machine stays where it is and no transition or state events run.
+StateNet checks transitions for the current state and action. If no transition is eligible, the machine stays where it is and `OnTransitionRejected` runs; transition-completed and state lifecycle handlers do not.
 
 The transition is not applied if its destination is the current state. Otherwise, `CurrentState` changes to the destination and the selected transition's callback and state events run.

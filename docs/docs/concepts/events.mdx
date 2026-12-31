@@ -1,7 +1,7 @@
 ---
 sidebar_position: 5
 title: State and transition events
-description: Register StateNet transition callbacks and state OnEnter or OnExit handlers, including their execution order.
+description: Register StateNet transition callbacks and state lifecycle handlers, including their execution order.
 ---
 
 # React to transitions with events
@@ -10,6 +10,7 @@ StateNet offers callbacks at the transition and state level. Each callback recei
 
 ```csharp
 using StateNet;
+using StateNet.States;
 
 var machineBlueprint =
     StateMachine<LightState, LightAction, int>.Factory(mb =>
@@ -23,28 +24,99 @@ var machineBlueprint =
         green.AddTransition(LightAction.Change, yellow);
         yellow.AddTransition(LightAction.Change, red);
 
-        red.OnExit(info =>
+        red.OnBeforeExit(info =>
             Console.WriteLine($"Leaving {info.FromState} via {info.Via}"));
+        green.OnBeforeEnter(info =>
+            Console.WriteLine($"About to enter {info.ToState}"));
         green.OnEnter(info =>
             Console.WriteLine($"Entered {info.ToState}"));
     }, LightState.Red, initialContext: 0);
 ```
 
-Register state handlers on the `State` returned by `AddState`:
-
-- `OnEnter(handler)` runs when a successful transition enters that state.
-- `OnExit(handler)` runs when a successful transition leaves that state.
-
-Register a transition callback by passing it to the `Transition` constructor, then attach that transition to its source state:
+Event callbacks can be synchronous or asynchronous. Register both kinds using the same method names; asynchronous handlers use `Task`-returning lambdas:
 
 ```csharp
+green.OnEnter(async info =>
+{
+    await SaveEntryAsync(info.ToState);
+});
+```
+
+Synchronous handlers run inline. Asynchronous handlers start inline but are not awaited, so `Factory`, `Trigger`, and other machine operations remain synchronous. Async work may still be running when later handlers or transitions run; coordinate shared state accordingly. Callback exceptions are caught and written to `System.Diagnostics.Trace`, and do not interrupt transitions or later callbacks. Use `Task`-returning handlers rather than `async void` so failures can be observed.
+
+## State lifecycle events
+
+Register state handlers on the `State` returned by `AddState`:
+
+- `OnBeforeExit(handler)` runs for the source state before the transition is applied.
+- `OnBeforeEnter(handler)` runs for the destination state before the transition is applied.
+- `OnExit(handler)` runs for the source state after the transition is applied.
+- `OnEnter(handler)` runs for the destination state after the transition is applied.
+
+You can register more than one handler for an event type. They run in registration order:
+
+```csharp
+green.OnEnter(info => Console.WriteLine("First enter handler"))
+    .OnEnter(info => Console.WriteLine("Second enter handler"));
+```
+
+The same applies to the other lifecycle hooks. All handlers receive the same transition information. During `OnBeforeExit` and `OnBeforeEnter`, `Machine.CurrentState` is still the source state; during the transition callback, `OnExit`, and `OnEnter`, it is the destination state.
+
+## Machine events
+
+Register machine-level handlers on the builder passed to `Factory`, or on a machine instance:
+
+- `OnTransitionCompleted(handler)` runs after the transition callback and all source/destination state lifecycle handlers have been invoked. It receives the same `TransitionInfo` as those handlers.
+- `OnTransitionRejected(handler)` runs when an action has no eligible transition, all candidate conditions fail, or the selected transition targets the current state. Its `TransitionRejectionInfo` includes `CurrentState`, `Action`, `Machine`, and a `Reason` (`NoTransitionForAction`, `ConditionsNotMet`, or `TargetIsCurrentState`).
+- `OnContextChanged(handler)` runs after `SetContext` or `MutateContext` changes the context. Its `ContextChangedInfo` includes `PreviousContext`, `CurrentContext`, and `Machine`. Updates whose old and new values compare equal using the default equality comparer do not raise this event.
+- `OnInitialized(handler)` runs after the factory builder finishes configuring a machine. Register it in the builder to observe initialization; registering it on an already-created machine invokes it immediately.
+
+Machine events also support multiple handlers of the same type, invoked in registration order. A rejected transition does not invoke transition-completed or state lifecycle handlers.
+
+## Add or remove state handlers after creation
+
+After a machine is initialized, use its state identifier to register or remove lifecycle handlers without exposing the mutable state object:
+
+```csharp
+var machine = machineBlueprint();
+AnonymousState<LightState, LightAction, int>.OnStateEvent entered =
+    info => Console.WriteLine($"Entered {info.ToState}");
+
+machine.OnEnter(LightState.Green, entered);
+// Later, when this handler is no longer needed:
+machine.RemoveOnEnter(LightState.Green, entered);
+```
+
+The same pattern is available for `OnBeforeEnter`, `OnBeforeExit`, and `OnExit`, with corresponding `RemoveOnBeforeEnter`, `RemoveOnBeforeExit`, and `RemoveOnExit` methods. Pass the same delegate instance to remove it; store a lambda in a variable if it must be removed later. The machine throws `KeyNotFoundException` if the state identifier is not defined.
+
+Each factory invocation creates its own state instances. Adding or removing a handler through one machine therefore does not change another machine created from the same blueprint.
+
+Attach a callback to a specific transition either through the `Transition` constructor or directly in `AddTransition`:
+
+```csharp
+red.AddTransition(
+    LightAction.Change,
+    green,
+    onTransition: info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
+
 var transition = new Transition<LightState, LightAction, int>(
     LightState.Green,
-    info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
-
+    onTransition: info => Console.WriteLine($"{info.FromState} -> {info.ToState}"));
 red.AddTransition(LightAction.Change, transition);
 ```
 
-For a successful transition, the destination is set first, then the transition callback runs, followed by the source state's `OnExit`, then the destination state's `OnEnter`. The callback information describes that transition. The initial state's `OnEnter` is not called just because a machine was created.
+The transition callback runs only when that transition is selected and taken: its conditions must pass, it must win transition priority, and it must not target the current state. For a successful transition, the source state's `OnBeforeExit` runs first, followed by the destination state's `OnBeforeEnter`. StateNet then sets the destination as `CurrentState`, invokes the transition callback, then the source state's `OnExit`, and finally the destination state's `OnEnter`. The callback information describes that transition. No lifecycle handlers run merely because a machine is created with an initial state.
 
-If no transition is selected, or if the selected transition targets the current state, these callbacks are not invoked.
+If no transition is selected, or if the selected transition targets the current state, `OnTransitionRejected` runs; transition-completed and state lifecycle handlers do not. Any-state transitions also invoke the actual source and destination states' lifecycle handlers. As StateNet adds lifecycle hooks, they will be documented in this section.
+
+## Trigger context
+
+Call `Trigger(action, triggerContext)` to pass invocation-specific data to conditions and event callbacks:
+
+```csharp
+machine.Trigger(
+    LightAction.Change,
+    new { Reason = "Scheduled" });
+```
+
+The context is available as `TriggerContext` on `TransitionInfo` for successful transitions and lifecycle callbacks, and on `TransitionRejectionInfo` for rejected transitions. It is not stored on the machine and is not reused for later calls that omit the context.
