@@ -73,5 +73,95 @@
             Assert.Equal("second", machine.CurrentState);
             Assert.Equal(1, evaluationCount);
         }
+
+        [Fact]
+        public void BranchEvaluatorRunsOnceWhenNoBranchMatches()
+        {
+            var evaluationCount = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var first = builder.AddState("first");
+                var second = builder.AddState("second");
+
+                initial.AddBranchedTransition("choose", () =>
+                {
+                    evaluationCount++;
+                    return 2;
+                }, new Dictionary<int, Transition<string, string, int>>
+                {
+                    { 0, new(first) },
+                    { 1, new(second) }
+                });
+            }, "initial")();
+
+            machine.Trigger("choose");
+
+            Assert.Equal("initial", machine.CurrentState);
+            Assert.Equal(1, evaluationCount);
+        }
+
+        [Fact]
+        public void BranchEvaluatorRunsOnlyWhenBranchTransitionsAreReached()
+        {
+            var evaluationCount = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var priority = builder.AddState("priority");
+                var branch = builder.AddState("branch");
+
+                initial.AddTransition("choose", priority).When((_) => true);
+                initial.AddBranchedTransition("choose", () =>
+                {
+                    evaluationCount++;
+                    return 0;
+                }, new Dictionary<int, Transition<string, string, int>>
+                {
+                    { 0, new(branch) }
+                });
+            }, "initial")();
+
+            machine.Trigger("choose");
+
+            Assert.Equal("priority", machine.CurrentState);
+            Assert.Equal(0, evaluationCount);
+        }
+
+        [Fact]
+        public void BranchEvaluatorIsReevaluatedOnEachTrigger()
+        {
+            var evaluationCount = 0;
+            var selectedBranch = 0;
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var first = builder.AddState("first");
+                var second = builder.AddState("second");
+
+                initial.AddBranchedTransition("choose", () =>
+                {
+                    evaluationCount++;
+                    return selectedBranch;
+                }, new Dictionary<int, Transition<string, string, int>>
+                {
+                    { 0, new(first) },
+                    { 1, new(second) }
+                });
+
+                first.AddTransition("reset", initial);
+                second.AddTransition("reset", initial);
+            }, "initial")();
+
+            machine.Trigger("choose");
+            Assert.Equal("first", machine.CurrentState);
+
+            machine.Trigger("reset");
+            selectedBranch = 1;
+            machine.Trigger("choose");
+
+            Assert.Equal("second", machine.CurrentState);
+            Assert.Equal(2, evaluationCount);
+        }
     }
 }
