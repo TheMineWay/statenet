@@ -11,5 +11,7 @@
         public A Via { get; internal set; }
         /// <summary>Gets the machine performing the transition.</summary>
         public StateMachine<S, A, C> Machine { get; internal set; }
+        /// <summary>Gets the optional context supplied for this trigger invocation.</summary>
+        public object? TriggerContext { get; internal set; }
     }
 }

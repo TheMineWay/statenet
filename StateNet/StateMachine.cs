@@ -43,8 +43,14 @@ namespace StateNet
 
         #region API
 
-        /// <summary>Attempts the first eligible transition for an action and reports rejected attempts.</summary>
+        /// <summary>Attempts the first eligible transition for an action without additional trigger context.</summary>
         public void Trigger(A action)
+        {
+            Trigger(action, null);
+        }
+
+        /// <summary>Attempts the first eligible transition and exposes its trigger context to callbacks.</summary>
+        public void Trigger(A action, object? triggerContext)
         {
             states.TryGetValue(CurrentState, out var oldState);
 
@@ -53,13 +59,14 @@ namespace StateNet
             var oldStateName = CurrentState;
 
             // Get the first valid transition
-            var transition = oldState.GetTransitionByAction(this, action, out var hasCandidates);
+            var transition = oldState.GetTransitionByAction(this, action, triggerContext, out var hasCandidates);
             if (transition == null)
             {
                 var rejectionInfo = new TransitionRejectionInfo<S, A, C>
                 {
                     CurrentState = oldStateName,
                     Action = action,
+                    TriggerContext = triggerContext,
                     Reason = hasCandidates
                         ? TransitionRejectionReason.ConditionsNotMet
                         : TransitionRejectionReason.NoTransitionForAction,
@@ -77,6 +84,7 @@ namespace StateNet
                 {
                     CurrentState = oldStateName,
                     Action = action,
+                    TriggerContext = triggerContext,
                     Reason = TransitionRejectionReason.TargetIsCurrentState,
                     Machine = this,
                 });
@@ -84,7 +92,14 @@ namespace StateNet
             }
 
             // Get transition info
-            TransitionInfo<S, A, C> transitionInfo = new() { FromState = oldStateName, ToState = transition.targetState, Via = action, Machine = this };
+            TransitionInfo<S, A, C> transitionInfo = new()
+            {
+                FromState = oldStateName,
+                ToState = transition.targetState,
+                Via = action,
+                Machine = this,
+                TriggerContext = triggerContext,
+            };
 
             var current = states[transition.targetState];
             oldState.InvokeBeforeExit(transitionInfo);
