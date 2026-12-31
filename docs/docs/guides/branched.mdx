@@ -40,4 +40,4 @@ stateDiagram-v2
 
 `AddBranchedTransition<V>` requires `V` to implement `IComparable`. Each dictionary value is a `Transition<S, A, C>` and can be created from a destination state object or a destination identifier. A callback supplied to a branch's `Transition` constructor runs only when that branch is selected and taken; callbacks on other branch transitions do not run. If no value matches, no branch callback runs and the machine reports a rejected transition.
 
-Do not rely on side effects in the evaluator: it is used while checking candidate branch conditions, not as a once-only callback. Use transition or state events for effects that should happen after a branch is chosen.
+The evaluator is invoked once per `Trigger` call and its result is reused while all branch conditions are checked. It is re-evaluated for each new trigger. Use transition or state events for effects that should happen after a branch is chosen.
