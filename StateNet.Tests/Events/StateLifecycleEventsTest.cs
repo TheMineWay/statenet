@@ -214,6 +214,79 @@ namespace StateNet.Tests
         }
 
         [Fact]
+        public void TriggerContextIsAvailableToConditionsAndSuccessfulTransitionCallbacksOnlyForThatTrigger()
+        {
+            var triggerContext = new object();
+            var receivedContexts = new List<object?>();
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                var next = builder.AddState("next");
+                next.AddTransition("back", initial);
+                initial.AddTransition("advance", next, (info) => receivedContexts.Add(info.TriggerContext))
+                    .When((info) =>
+                    {
+                        receivedContexts.Add(info.TriggerContext);
+                        return true;
+                    });
+                initial.OnBeforeExit((info) => receivedContexts.Add(info.TriggerContext));
+                next.OnEnter((info) => receivedContexts.Add(info.TriggerContext));
+                builder.OnTransitionCompleted((info) => receivedContexts.Add(info.TriggerContext));
+            }, "initial", 42)();
+
+            machine.Trigger("advance", triggerContext);
+
+            Assert.Equal(5, receivedContexts.Count);
+            Assert.All(receivedContexts, context => Assert.Same(triggerContext, context));
+            Assert.Equal(42, machine.Context);
+
+            machine.Trigger("back");
+
+            Assert.Null(receivedContexts.LastOrDefault());
+            Assert.Equal(6, receivedContexts.Count);
+        }
+
+        [Fact]
+        public void TriggerContextIsAvailableOnRejectionEventsAndDoesNotPersist()
+        {
+            var rejections = new List<TransitionRejectionInfo<string, string, int>>();
+            var conditionContext = new object();
+            var machine = StateMachine<string, string, int>.Factory((builder) =>
+            {
+                var initial = builder.AddState("initial");
+                builder.AddState("next");
+                initial.AddTransition("denied", "next").When(info =>
+                {
+                    Assert.Same(conditionContext, info.TriggerContext);
+                    return false;
+                });
+                initial.AddTransition("loop", initial);
+                builder.OnTransitionRejected(rejections.Add);
+            }, "initial")();
+            var missingContext = new object();
+            var loopContext = new object();
+
+            machine.Trigger("missing", missingContext);
+            machine.Trigger("denied", conditionContext);
+            machine.Trigger("loop", loopContext);
+            machine.Trigger("missing");
+
+            Assert.Equal(4, rejections.Count);
+            Assert.Equal(
+                [
+                    TransitionRejectionReason.NoTransitionForAction,
+                    TransitionRejectionReason.ConditionsNotMet,
+                    TransitionRejectionReason.TargetIsCurrentState,
+                    TransitionRejectionReason.NoTransitionForAction,
+                ],
+                rejections.Select(info => info.Reason));
+            Assert.Same(missingContext, rejections[0].TriggerContext);
+            Assert.Same(conditionContext, rejections[1].TriggerContext);
+            Assert.Same(loopContext, rejections[2].TriggerContext);
+            Assert.Null(rejections[3].TriggerContext);
+        }
+
+        [Fact]
         public void AnyStateTransitionCallbackRunsFromAnyDefinedState()
         {
             var callbackCount = 0;

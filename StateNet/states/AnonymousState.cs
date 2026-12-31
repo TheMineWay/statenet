@@ -253,7 +253,7 @@ namespace StateNet.States
         }
 
         /// <summary>Selects the first transition whose conditions accept the action.</summary>
-        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action, out bool hasCandidates)
+        internal Transition<S, A, C>? GetTransitionByAction(StateMachine<S, A, C> machine, A action, object? triggerContext, out bool hasCandidates)
         {
             var candidates = GetSortedActionTransitionsList(machine, action);
             var evaluationCache = new TransitionEvaluationCache();
@@ -269,6 +269,7 @@ namespace StateNet.States
                     Machine = machine,
                     ToState = transition.targetState,
                     FromState = machine.CurrentState,
+                    TriggerContext = triggerContext,
                 };
                 if (transition.Evaluate(transitionInfo, evaluationCache)) return transition;
             }

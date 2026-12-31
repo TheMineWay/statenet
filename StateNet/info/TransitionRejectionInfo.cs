@@ -18,6 +18,8 @@ namespace StateNet.Info
         public S CurrentState { get; internal init; }
         /// <summary>Gets the rejected action.</summary>
         public A Action { get; internal init; }
+        /// <summary>Gets the optional context supplied for this trigger invocation.</summary>
+        public object? TriggerContext { get; internal init; }
         /// <summary>Gets the reason the action did not result in a transition.</summary>
         public TransitionRejectionReason Reason { get; internal init; }
         /// <summary>Gets the machine that rejected the action.</summary>
